@@ -1,0 +1,70 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:PhotosApp.kt:@Composable fun PhotosApp</ID>
+    <ID>CyclomaticComplexMethod:ViewerChrome.kt:@Composable fun ViewerChrome</ID>
+    <ID>CyclomaticComplexMethod:ViewerScreen.kt:@Composable private fun ViewerContent</ID>
+    <ID>LambdaParameterInRestartableEffect:AlbumScreen.kt:onMissing: () -&gt; Unit</ID>
+    <ID>LambdaParameterInRestartableEffect:VideoPage.kt:onFirstFrame: () -&gt; Unit</ID>
+    <ID>LambdaParameterInRestartableEffect:ViewerScreen.kt:onClosed: () -&gt; Unit</ID>
+    <ID>LambdaParameterInRestartableEffect:ViewerScreen.kt:onDetails: (MediaItem) -&gt; Unit</ID>
+    <ID>LambdaParameterInRestartableEffect:ViewerScreen.kt:onZoomedChange: (Boolean) -&gt; Unit</ID>
+    <ID>LongMethod:LibraryScreen.kt:@Composable private fun LibraryContent</ID>
+    <ID>LongMethod:MediaGrid.kt:@Composable fun MediaGrid</ID>
+    <ID>LongMethod:PhotosApp.kt:@Composable fun PhotosApp</ID>
+    <ID>LongMethod:VideoPage.kt:@Composable private fun VideoControls</ID>
+    <ID>LongMethod:ViewerChrome.kt:@Composable fun ViewerChrome</ID>
+    <ID>LongMethod:ViewerScreen.kt:@Composable private fun ViewerContent</ID>
+    <ID>MagicNumber:LibraryScreen.kt:220</ID>
+    <ID>MagicNumber:MediaFormat.kt:1000</ID>
+    <ID>MagicNumber:MediaGrid.kt:3</ID>
+    <ID>MagicNumber:PhotosApp.kt:220</ID>
+    <ID>MagicNumber:PhotosApp.kt:4</ID>
+    <ID>MagicNumber:ViewerChrome.kt:3</ID>
+    <ID>MagicNumber:ViewerScreen.kt:0.01f</ID>
+    <ID>MaxLineLength:AlbumScreen.kt:if (overMedia) colorResource(R.color.media_overlay_content) else MaterialTheme.colorScheme.onSurface</ID>
+    <ID>MaxLineLength:CollectionsScreen.kt:item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle(stringResource(R.string.section_media_types)) }</ID>
+    <ID>MaxLineLength:CollectionsScreen.kt:pluralStringResource(R.plurals.item_count, album.count, NumberFormat.getIntegerInstance().format(album.count))</ID>
+    <ID>MaxLineLength:Filmstrip.kt:val width by animateDpAsState(if (index == currentIndex) CurrentThumbWidth else ThumbWidth, label = "thumb")</ID>
+    <ID>MaxLineLength:LibraryGroupingTest.kt:LibraryGroupingTest$assertEquals(6L, groupByMonth(listOf(item(6, LocalDateTime.of(2026, 3, 9, 9, 0), video = true)), zone)[0].cover.id)</ID>
+    <ID>MaxLineLength:LibraryScreen.kt:items.getOrNull(index.coerceAtMost(items.lastIndex))?.let { formatMonthYear(context, it.date) }.orEmpty()</ID>
+    <ID>MaxLineLength:MediaFormat.kt:DateUtils.formatDateTime(context, ms, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_NO_MONTH_DAY or DateUtils.FORMAT_SHOW_YEAR)</ID>
+    <ID>MaxLineLength:MediaGroupList.kt:modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))</ID>
+    <ID>MaxLineLength:MediaRepository.kt:MediaRepository$media.map { folderAlbums(it.orEmpty()) }.stateIn(scope, SharingStarted.WhileSubscribed(StopTimeoutMs), emptyList())</ID>
+    <ID>MaxLineLength:MediaRepository.kt:MediaRepository$media.map { mediaTypeAlbums(it.orEmpty()) }.stateIn(scope, SharingStarted.WhileSubscribed(StopTimeoutMs), emptyList())</ID>
+    <ID>MaxLineLength:VideoPage.kt:Row</ID>
+    <ID>MaxLineLength:VideoPage.kt:contentDescription = stringResource(if (muted) R.string.action_unmute else R.string.action_mute)</ID>
+    <ID>MaxLineLength:VideoPage.kt:if (isPlaying) R.drawable.ic_player_pause_filled else R.drawable.ic_player_play_filled</ID>
+    <ID>MaxLineLength:VideoPage.kt:text = stringResource(R.string.time_remaining, formatDuration((duration - position).coerceAtLeast(0)))</ID>
+    <ID>MaxLineLength:ViewerChrome.kt:placement.controlsTop?.let { top -&gt; Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(top = top) }</ID>
+    <ID>MaxLineLength:ViewerScreen.kt:if (chrome) MaterialTheme.colorScheme.background else colorResource(R.color.viewer_immersive_background)</ID>
+    <ID>ModifierMissing:AccessScreen.kt:@Composable fun AccessScreen</ID>
+    <ID>ModifierMissing:AlbumScreen.kt:@Composable fun AlbumPlaceholder</ID>
+    <ID>ModifierMissing:MediaGroupList.kt:@Composable fun MediaGroupList</ID>
+    <ID>ModifierMissing:PhotosApp.kt:@Composable fun PhotosApp</ID>
+    <ID>ModifierMissing:VideoPage.kt:@Composable fun VideoPage</ID>
+    <ID>ModifierMissing:ViewerChrome.kt:@Composable fun ViewerChrome</ID>
+    <ID>ModifierWithoutDefault:ViewerChrome.kt:modifier: Modifier</ID>
+    <ID>ParameterNaming:ViewerScreen.kt:onClosed: () -&gt; Unit</ID>
+    <ID>TopLevelPropertyNaming:AlbumGrouping.kt:internal const val FavoritesAlbumId = "favorites"</ID>
+    <ID>TopLevelPropertyNaming:AlbumGrouping.kt:internal const val VideosAlbumId = "videos"</ID>
+    <ID>TopLevelPropertyNaming:DismissGesture.kt:private const val SidewaysDamping = 0.6f</ID>
+    <ID>TopLevelPropertyNaming:DismissGesture.kt:private const val VerticalBias = 1.3f</ID>
+    <ID>TopLevelPropertyNaming:MediaGrid.kt:const val FooterKey: String = "footer"</ID>
+    <ID>TopLevelPropertyNaming:MediaGrid.kt:private const val DefaultTileStep = 1</ID>
+    <ID>TopLevelPropertyNaming:MediaGrid.kt:private const val LargeTileStep = 0</ID>
+    <ID>TopLevelPropertyNaming:MediaGrid.kt:private const val LastBadgeStep = 2</ID>
+    <ID>TopLevelPropertyNaming:MediaGrid.kt:private const val PinchInThreshold = 1.35f</ID>
+    <ID>TopLevelPropertyNaming:MediaGrid.kt:private const val PinchOutThreshold = 0.74f</ID>
+    <ID>TopLevelPropertyNaming:MediaGroupList.kt:private const val CardAspectRatio = 1.5f</ID>
+    <ID>TopLevelPropertyNaming:PhotosApp.kt:private const val LibraryTab = 0</ID>
+    <ID>TopLevelPropertyNaming:Thumbnails.kt:/** Sharp at three columns on a 1080 px wide phone. */ private const val ThumbnailSize = 384</ID>
+    <ID>TopLevelPropertyNaming:Thumbnails.kt:private const val LargeThumbnailSize = 1080</ID>
+    <ID>TopLevelPropertyNaming:VideoPage.kt:private const val PositionPollMs = 100L</ID>
+    <ID>TopLevelPropertyNaming:ViewerScreen.kt:private const val BackDragShare = 0.25f</ID>
+    <ID>TopLevelPropertyNaming:ViewerScreen.kt:private const val DismissVelocity = 1800f</ID>
+    <ID>TopLevelPropertyNaming:ViewerScreen.kt:private const val DragShrink = 0.3f</ID>
+    <ID>TopLevelPropertyNaming:ViewerScreen.kt:private const val MaxZoom = 6f</ID>
+  </CurrentIssues>
+</SmellBaseline>
