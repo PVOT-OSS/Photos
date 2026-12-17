@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -34,6 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.designsystem.components.list.PvotFastScrollSection
 import com.prauga.pvot.designsystem.components.list.PvotFastScroller
 import com.prauga.pvot.designsystem.motion.PvotDurations
+import kotlinx.collections.immutable.ImmutableList
 import org.prauga.photos.R
 import org.prauga.photos.common.format.formatMonthYear
 import org.prauga.photos.common.format.formatShortMonthYear
@@ -82,30 +84,11 @@ private fun LibraryContent(
     val months = rememberSaveable(saver = LazyGridState.Saver) { LazyGridState(Int.MAX_VALUE / 2) }
     val years = rememberSaveable(saver = LazyGridState.Saver) { LazyGridState(Int.MAX_VALUE / 2) }
     val items = state.items
-    val subtitle by
-        remember(items) {
-            derivedStateOf {
-                val index =
-                    gridState.layoutInfo.visibleItemsInfo
-                        .firstOrNull { it.key != FOOTER_KEY && it.offset.y >= 0 }
-                        ?.index ?: gridState.firstVisibleItemIndex
-                items
-                    .getOrNull(index.coerceAtMost(items.lastIndex))
-                    ?.let { formatMonthYear(context, it.date) }
-                    .orEmpty()
-            }
-        }
+    val subtitle by rememberTopMonth(items, gridState)
     val top =
         WindowInsets.stableStatusBars.asPaddingValues().calculateTopPadding() +
             largeTitleClearance()
-    val bottom = bottomInset + BottomGap
-    val padding = PaddingValues(top = top, bottom = bottom)
-    val sections =
-        remember(state.months) {
-            state.months.map {
-                PvotFastScrollSection(formatShortMonthYear(context, it.start), it.firstIndex)
-            }
-        }
+    val padding = PaddingValues(top = top, bottom = bottomInset + BottomGap)
 
     Box(Modifier.fillMaxSize()) {
         Crossfade(
@@ -115,26 +98,7 @@ private fun LibraryContent(
         ) { shown ->
             when (shown) {
                 LibraryMode.All ->
-                    Box(Modifier.fillMaxSize()) {
-                        MediaGrid(
-                            items = items,
-                            state = gridState,
-                            registry = registry,
-                            onOpen = onOpen,
-                            contentPadding = padding,
-                            footer = if (items.isNotEmpty()) ({ GridCountFooter(items) }) else null,
-                        )
-                        PvotFastScroller(
-                            state = gridState,
-                            sections = sections,
-                            modifier =
-                                Modifier.align(Alignment.TopEnd)
-                                    .windowInsetsPadding(
-                                        WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
-                                    )
-                                    .padding(padding),
-                        )
-                    }
+                    AllMedia(items, state.months, gridState, registry, onOpen, padding)
                 LibraryMode.Months ->
                     MediaGroupList(
                         groups = state.months,
@@ -153,37 +117,102 @@ private fun LibraryContent(
                         contentPadding = padding,
                         label = { formatYear(it.start) },
                         onPick = { year ->
-                            val month =
-                                state.months.indexOfLast {
-                                    it.firstIndex < year.firstIndex + year.count
-                                }
+                            val month = state.months.indexOfLast { it.firstIndex < year.endIndex }
                             if (month >= 0) months.requestScrollToItem(month)
                             onModeChange(LibraryMode.Months)
                         },
                     )
             }
         }
-        if (items.isEmpty()) {
-            Text(
-                text = stringResource(R.string.library_empty),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.align(Alignment.Center),
-            )
-        }
+        if (items.isEmpty()) EmptyLibrary(Modifier.align(Alignment.Center))
         LargeTitleHeader(
             title = stringResource(R.string.tab_library),
             subtitle = if (mode == LibraryMode.All) subtitle else "",
             overMedia = mode == LibraryMode.All && gridState.scrolledUnderTop(),
             modifier = Modifier.align(Alignment.TopCenter),
         )
-        Box(
-            Modifier.align(Alignment.TopCenter)
-                .windowInsetsPadding(WindowInsets.stableStatusBars)
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                .padding(top = 96.dp)
-        ) {
-            banner()
+        BelowTitle(banner, Modifier.align(Alignment.TopCenter))
+    }
+}
+
+@Composable
+private fun AllMedia(
+    items: ImmutableList<MediaItem>,
+    months: ImmutableList<MediaGroup>,
+    gridState: LazyGridState,
+    registry: TileRegistry,
+    onOpen: (MediaItem) -> Unit,
+    padding: PaddingValues,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val sections =
+        remember(months) {
+            months.map {
+                PvotFastScrollSection(formatShortMonthYear(context, it.start), it.firstIndex)
+            }
+        }
+    Box(modifier.fillMaxSize()) {
+        MediaGrid(
+            items = items,
+            state = gridState,
+            registry = registry,
+            onOpen = onOpen,
+            contentPadding = padding,
+            footer = if (items.isNotEmpty()) ({ GridCountFooter(items) }) else null,
+        )
+        PvotFastScroller(
+            state = gridState,
+            sections = sections,
+            modifier =
+                Modifier.align(Alignment.TopEnd)
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+                    )
+                    .padding(padding),
+        )
+    }
+}
+
+@Composable
+private fun BelowTitle(content: @Composable () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .windowInsetsPadding(WindowInsets.stableStatusBars)
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+            .padding(top = 96.dp)
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun EmptyLibrary(modifier: Modifier = Modifier) {
+    Text(
+        text = stringResource(R.string.library_empty),
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier,
+    )
+}
+
+/** The month of the first photo fully below the top edge, or of the first visible one. */
+@Composable
+private fun rememberTopMonth(
+    items: ImmutableList<MediaItem>,
+    gridState: LazyGridState,
+): State<String> {
+    val context = LocalContext.current
+    return remember(items) {
+        derivedStateOf {
+            val index =
+                gridState.layoutInfo.visibleItemsInfo
+                    .firstOrNull { it.key != FOOTER_KEY && it.offset.y >= 0 }
+                    ?.index ?: gridState.firstVisibleItemIndex
+            items
+                .getOrNull(index.coerceAtMost(items.lastIndex))
+                ?.let { formatMonthYear(context, it.date) }
+                .orEmpty()
         }
     }
 }
