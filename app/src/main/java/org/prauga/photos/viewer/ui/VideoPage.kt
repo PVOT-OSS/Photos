@@ -3,7 +3,9 @@
 
 package org.prauga.photos.viewer.ui
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.OptIn
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -26,9 +28,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -134,29 +135,11 @@ private fun VideoSurface(player: ExoPlayer) {
 
 @Composable
 private fun VideoControls(player: ExoPlayer, visible: Boolean) {
-    var isPlaying by remember { mutableStateOf(player.isPlaying) }
+    val isPlaying by rememberIsPlaying(player)
     var muted by remember { mutableStateOf(player.volume == 0f) }
-    var position by remember { mutableLongStateOf(0L) }
-    var duration by remember { mutableLongStateOf(1L) }
-    var fraction by remember { mutableFloatStateOf(0f) }
-    DisposableEffect(player) {
-        val listener =
-            object : Player.Listener {
-                override fun onIsPlayingChanged(playing: Boolean) {
-                    isPlaying = playing
-                }
-            }
-        player.addListener(listener)
-        onDispose { player.removeListener(listener) }
-    }
-    LaunchedEffect(player) {
-        while (true) {
-            position = player.currentPosition
-            duration = player.duration.takeIf { it > 0 } ?: 1L
-            fraction = (position.toFloat() / duration).coerceIn(0f, 1f)
-            delay(POSITION_POLL_MS)
-        }
-    }
+    val progress by rememberPlaybackProgress(player)
+    val position = progress.position
+    val duration = progress.duration
     Box(Modifier.fillMaxSize()) {
         AnimatedVisibility(
             visible = visible,
@@ -175,61 +158,96 @@ private fun VideoControls(player: ExoPlayer, visible: Boolean) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    IconButton(onClick = { if (isPlaying) player.pause() else player.play() }) {
-                        Icon(
-                            painter =
-                                painterResource(
-                                    if (isPlaying) R.drawable.ic_player_pause_filled
-                                    else R.drawable.ic_player_play_filled
-                                ),
-                            contentDescription =
-                                stringResource(
-                                    if (isPlaying) R.string.action_pause else R.string.action_play
-                                ),
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                    Text(
-                        text = formatDuration(position),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
+                    ControlButton(
+                        icon =
+                            if (isPlaying) R.drawable.ic_player_pause_filled
+                            else R.drawable.ic_player_play_filled,
+                        label = if (isPlaying) R.string.action_pause else R.string.action_play,
+                        onClick = { if (isPlaying) player.pause() else player.play() },
                     )
+                    TimeLabel(formatDuration(position))
                     PvotLinearProgress(
-                        progress = { fraction },
+                        progress = { progress.fraction },
                         onSeek = { player.seekTo((it * duration).toLong()) },
                         modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
                     )
-                    Text(
-                        text =
-                            stringResource(
-                                R.string.time_remaining,
-                                formatDuration((duration - position).coerceAtLeast(0)),
-                            ),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
+                    TimeLabel(
+                        stringResource(
+                            R.string.time_remaining,
+                            formatDuration((duration - position).coerceAtLeast(0)),
+                        )
                     )
-                    IconButton(
+                    ControlButton(
+                        icon = if (muted) R.drawable.ic_volume_off else R.drawable.ic_volume,
+                        label = if (muted) R.string.action_unmute else R.string.action_mute,
                         onClick = {
                             muted = !muted
                             player.volume = if (muted) 0f else 1f
-                        }
-                    ) {
-                        Icon(
-                            painter =
-                                painterResource(
-                                    if (muted) R.drawable.ic_volume_off else R.drawable.ic_volume
-                                ),
-                            contentDescription =
-                                stringResource(
-                                    if (muted) R.string.action_unmute else R.string.action_mute
-                                ),
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
+                        },
+                    )
                 }
             }
         }
     }
+}
+
+@Composable
+private fun rememberIsPlaying(player: ExoPlayer): State<Boolean> {
+    val isPlaying = remember(player) { mutableStateOf(player.isPlaying) }
+    DisposableEffect(player) {
+        val listener =
+            object : Player.Listener {
+                override fun onIsPlayingChanged(playing: Boolean) {
+                    isPlaying.value = playing
+                }
+            }
+        player.addListener(listener)
+        onDispose { player.removeListener(listener) }
+    }
+    return isPlaying
+}
+
+@Composable
+private fun ControlButton(
+    @DrawableRes icon: Int,
+    @StringRes label: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    IconButton(onClick = onClick, modifier = modifier) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = stringResource(label),
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+private data class PlaybackProgress(val position: Long = 0L, val duration: Long = 1L) {
+    val fraction: Float
+        get() = (position.toFloat() / duration).coerceIn(0f, 1f)
+}
+
+@Composable
+private fun rememberPlaybackProgress(player: ExoPlayer): State<PlaybackProgress> {
+    val progress = remember(player) { mutableStateOf(PlaybackProgress()) }
+    LaunchedEffect(player) {
+        while (true) {
+            progress.value =
+                PlaybackProgress(player.currentPosition, player.duration.takeIf { it > 0 } ?: 1L)
+            delay(POSITION_POLL_MS)
+        }
+    }
+    return progress
+}
+
+@Composable
+private fun TimeLabel(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = modifier,
+    )
 }
