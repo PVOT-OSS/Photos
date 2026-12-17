@@ -13,7 +13,10 @@ import org.prauga.photos.media.data.MediaRepository
 class PhotosViewModel @Inject constructor(private val repository: MediaRepository) : ViewModel() {
     fun onEvent(event: PhotosEvent) {
         when (event) {
-            is PhotosEvent.AccessChanged -> repository.setCanRead(event.access != MediaAccess.None)
+            is PhotosEvent.AccessChecked -> {
+                repository.setCanRead(event.access != MediaAccess.None)
+                if (event.access == MediaAccess.Partial) repository.reload()
+            }
         }
     }
 }

@@ -1,0 +1,88 @@
+// SPDX-FileCopyrightText: 2026 Saalim Quadri <danascape@gmail.com>
+// SPDX-License-Identifier: Apache-2.0
+
+package org.prauga.photos.media.data
+
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.prauga.photos.media.model.CaptureDetails
+import org.prauga.photos.media.model.MediaItem
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class MediaRepositoryTest {
+
+    private class FakeSource(var items: List<MediaItem>) : MediaSource {
+        var queries = 0
+
+        override fun changes(): Flow<Unit> = emptyFlow()
+
+        override suspend fun query(): List<MediaItem> {
+            queries++
+            return items
+        }
+    }
+
+    private object NoDetails : CaptureDetailsSource {
+        override suspend fun read(uri: String): CaptureDetails? = null
+    }
+
+    private fun item(id: Long) =
+        MediaItem(
+            id = id,
+            uri = "content://media/external/images/media/$id",
+            isVideo = false,
+            mimeType = "image/jpeg",
+            date = id,
+            dateModified = id,
+            width = 4,
+            height = 3,
+            durationMs = 0,
+            bucketId = 1,
+            bucketName = "Camera",
+            displayName = "$id.jpg",
+            size = 1,
+            isFavorite = false,
+        )
+
+    private fun TestScope.repository(source: MediaSource) =
+        MediaRepository(source, NoDetails, backgroundScope)
+
+    @Test
+    fun reloadReadsPhotosGrantedLaterUnderPartialAccess() =
+        runTest(UnconfinedTestDispatcher()) {
+            val source = FakeSource(emptyList())
+            val repository = repository(source)
+            backgroundScope.launch { repository.media.collect {} }
+            repository.setCanRead(true)
+            assertEquals(emptyList<MediaItem>(), repository.media.filterNotNull().first())
+
+            source.items = listOf(item(1), item(2))
+            repository.reload()
+            advanceUntilIdle()
+
+            assertEquals(listOf(item(1), item(2)), repository.media.value)
+        }
+
+    @Test
+    fun nothingIsReadWithoutAccess() =
+        runTest(UnconfinedTestDispatcher()) {
+            val source = FakeSource(listOf(item(1)))
+            val repository = repository(source)
+            backgroundScope.launch { repository.media.collect {} }
+            repository.reload()
+            advanceUntilIdle()
+
+            assertEquals(null, repository.media.value)
+            assertEquals(0, source.queries)
+        }
+}

@@ -58,4 +58,5 @@ dependencies {
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.timber)
     implementation(libs.kotlinx.collections.immutable)
+    testImplementation(libs.kotlinx.coroutines.test)
 }

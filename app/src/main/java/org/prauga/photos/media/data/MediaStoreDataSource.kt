@@ -28,10 +28,10 @@ class MediaStoreDataSource
 constructor(
     private val resolver: ContentResolver,
     @param:IoDispatcher private val io: CoroutineDispatcher,
-) {
+) : MediaSource {
     private val filesUri: Uri = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL)
 
-    fun changes(): Flow<Unit> = callbackFlow {
+    override fun changes(): Flow<Unit> = callbackFlow {
         val observer =
             object : ContentObserver(Handler(Looper.getMainLooper())) {
                 override fun onChange(selfChange: Boolean) {
@@ -42,8 +42,7 @@ constructor(
         awaitClose { resolver.unregisterContentObserver(observer) }
     }
 
-    /** Every image and video the app may read, oldest first. */
-    suspend fun query(): List<MediaItem> =
+    override suspend fun query(): List<MediaItem> =
         withContext(io) {
             try {
                 resolver.query(filesUri, projection(), SELECTION, null, null)?.use(::read).orEmpty()

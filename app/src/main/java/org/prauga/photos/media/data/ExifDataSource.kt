@@ -19,8 +19,8 @@ class ExifDataSource
 constructor(
     private val resolver: ContentResolver,
     @param:IoDispatcher private val io: CoroutineDispatcher,
-) {
-    suspend fun read(uri: String): CaptureDetails? =
+) : CaptureDetailsSource {
+    override suspend fun read(uri: String): CaptureDetails? =
         withContext(io) {
             try {
                 resolver.openInputStream(uri.toUri())?.use { stream ->

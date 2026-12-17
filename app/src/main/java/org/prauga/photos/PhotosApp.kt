@@ -90,7 +90,9 @@ private const val LIBRARY_TAB = 0
 @Composable
 fun PhotosApp(modifier: Modifier = Modifier, viewModel: PhotosViewModel = hiltViewModel()) {
     val access = rememberMediaAccessState()
-    LaunchedEffect(access.access) { viewModel.onEvent(PhotosEvent.AccessChanged(access.access)) }
+    LaunchedEffect(access.access, access.checks) {
+        viewModel.onEvent(PhotosEvent.AccessChecked(access.access))
+    }
     if (access.access == MediaAccess.None) {
         AccessScreen(onAllow = access::request, modifier = modifier)
     } else {

@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -30,12 +31,13 @@ import org.prauga.photos.media.model.MediaItem
 class MediaRepository
 @Inject
 constructor(
-    private val source: MediaStoreDataSource,
-    private val exif: ExifDataSource,
+    private val source: MediaSource,
+    private val exif: CaptureDetailsSource,
     @ApplicationScope scope: CoroutineScope,
 ) {
 
     private val canRead = MutableStateFlow(false)
+    private val reloads = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     /** The library, oldest first; null until read, or while the app may not read it. */
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -58,6 +60,11 @@ constructor(
         canRead.value = value
     }
 
+    /** Reads the library again: granting more photos under partial access notifies no observer. */
+    fun reload() {
+        reloads.tryEmit(Unit)
+    }
+
     /** Found straight from [media], so it never reads a grouping that lags behind the library. */
     fun album(id: String): Flow<AlbumLookup> =
         media
@@ -74,7 +81,7 @@ constructor(
 
     @OptIn(FlowPreview::class)
     private fun library(): Flow<List<MediaItem>> =
-        merge(flowOf(Unit), source.changes().debounce(CHANGE_DEBOUNCE_MS)).conflate().map {
+        merge(flowOf(Unit), reloads, source.changes().debounce(CHANGE_DEBOUNCE_MS)).conflate().map {
             source.query()
         }
 

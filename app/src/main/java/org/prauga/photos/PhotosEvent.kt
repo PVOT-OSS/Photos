@@ -6,5 +6,5 @@ package org.prauga.photos
 import org.prauga.photos.access.ui.MediaAccess
 
 sealed interface PhotosEvent {
-    data class AccessChanged(val access: MediaAccess) : PhotosEvent
+    data class AccessChecked(val access: MediaAccess) : PhotosEvent
 }
