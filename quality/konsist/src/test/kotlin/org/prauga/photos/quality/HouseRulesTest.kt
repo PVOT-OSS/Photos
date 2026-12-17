@@ -32,6 +32,19 @@ class HouseRulesTest {
         scope.files.assertFalse { file -> file.hasImport { it.name == "android.util.Log" } }
     }
 
+    /** MediaStore reads and writes belong to the data layer, off the main thread. */
+    @Test
+    fun uiNeverTalksToMediaStore() {
+        scope.files
+            .filter { it.packagee?.name?.split('.')?.contains("ui") == true }
+            .assertFalse { file ->
+                file.hasImport {
+                    it.name == "android.provider.MediaStore" ||
+                        it.name == "android.content.ContentResolver"
+                }
+            }
+    }
+
     @Test
     fun viewModelsAreNamedSoAndMadeByHilt() {
         scope
