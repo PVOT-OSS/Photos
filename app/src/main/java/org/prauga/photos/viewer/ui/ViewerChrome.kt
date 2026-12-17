@@ -87,45 +87,7 @@ fun ViewerChrome(
             exit = fadeOut() + slideOutVertically { -it / CHROME_SLIDE_DIVISOR },
             modifier = Modifier.align(Alignment.TopCenter),
         ) {
-            Box(
-                Modifier.fillMaxWidth()
-                    .padding(end = placement.photoEndInset)
-                    .windowInsetsPadding(
-                        safe.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-                    )
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-            ) {
-                PvotGlassIconButton(onClick = onBack, backdrop = backdrop) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_chevron_left),
-                        contentDescription = stringResource(R.string.action_back),
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
-                if (item != null) {
-                    PvotGlassSurface(
-                        backdrop = backdrop,
-                        modifier = Modifier.align(Alignment.Center),
-                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 6.dp),
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = formatRelativeDay(item.date),
-                                style =
-                                    MaterialTheme.typography.titleSmall.copy(
-                                        fontWeight = FontWeight.SemiBold
-                                    ),
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                text = formatTime(item.date),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-            }
+            ViewerTopBar(item, backdrop, onBack, placement.photoEndInset)
         }
 
         if (placement.sideInfo) {
@@ -148,53 +110,20 @@ fun ViewerChrome(
             placement.controlsTop?.let { top ->
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(top = top)
             } ?: Modifier.align(Alignment.BottomCenter)
-        Column(
-            controlsArea
-                .padding(end = placement.photoEndInset)
-                .windowInsetsPadding(
-                    safe.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
-                )
-                .padding(vertical = 16.dp)
-                .then(if (placement.controlsTop != null) Modifier.fillMaxSize() else Modifier),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
-        ) {
-            if (!placement.sideInfo) {
-                AnimatedVisibility(
-                    visible = visible && infoVisible && item != null,
-                    enter = fadeIn() + expandVertically(spring(stiffness = 500f)),
-                    exit = fadeOut() + shrinkVertically(),
-                ) {
-                    if (item != null) {
-                        InfoPanel(
-                            item,
-                            details,
-                            backdrop,
-                            Modifier.padding(horizontal = 16.dp)
-                                .widthIn(max = PvotAdaptiveDefaults.ContentMaxWidth),
-                        )
-                    }
-                }
-            }
-            AnimatedVisibility(
-                visible =
-                    visible &&
-                        placement.filmstrip &&
-                        !(infoVisible && !placement.sideInfo) &&
-                        items.size > 1,
-                enter = fadeIn(),
-                exit = fadeOut(),
-            ) {
-                Filmstrip(items, currentIndex, onPick, Modifier.padding(bottom = 12.dp))
-            }
-            AnimatedVisibility(
-                visible = visible,
-                enter = fadeIn() + slideInVertically { it / 2 },
-                exit = fadeOut() + slideOutVertically { it / 2 },
-            ) {
-                if (item != null) ActionBar(item, backdrop, actions, onInfo)
-            }
-        }
+        BottomControls(
+            item = item,
+            items = items,
+            currentIndex = currentIndex,
+            onPick = onPick,
+            visible = visible,
+            infoVisible = infoVisible,
+            details = details,
+            backdrop = backdrop,
+            actions = actions,
+            onInfo = onInfo,
+            placement = placement,
+            modifier = controlsArea,
+        )
     }
 }
 
@@ -333,4 +262,120 @@ private fun DetailLine(text: String) {
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+}
+
+@Composable
+private fun ViewerTopBar(
+    item: MediaItem?,
+    backdrop: PvotGlassBackdrop,
+    onBack: () -> Unit,
+    endInset: Dp,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .padding(end = endInset)
+            .windowInsetsPadding(
+                WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+            )
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+    ) {
+        PvotGlassIconButton(onClick = onBack, backdrop = backdrop) {
+            Icon(
+                painter = painterResource(R.drawable.ic_chevron_left),
+                contentDescription = stringResource(R.string.action_back),
+                modifier = Modifier.size(22.dp),
+            )
+        }
+        if (item != null) {
+            PvotGlassSurface(
+                backdrop = backdrop,
+                modifier = Modifier.align(Alignment.Center),
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 6.dp),
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = formatRelativeDay(item.date),
+                        style =
+                            MaterialTheme.typography.titleSmall.copy(
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = formatTime(item.date),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BottomControls(
+    item: MediaItem?,
+    items: ImmutableList<MediaItem>,
+    currentIndex: Int,
+    onPick: (Int) -> Unit,
+    visible: Boolean,
+    infoVisible: Boolean,
+    details: CaptureDetails?,
+    backdrop: PvotGlassBackdrop,
+    actions: MediaActions,
+    onInfo: () -> Unit,
+    placement: ChromePlacement,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier
+            .padding(end = placement.photoEndInset)
+            .windowInsetsPadding(
+                WindowInsets.safeDrawing.only(
+                    WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
+                )
+            )
+            .padding(vertical = 16.dp)
+            .then(if (placement.controlsTop != null) Modifier.fillMaxSize() else Modifier),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
+    ) {
+        if (!placement.sideInfo) {
+            AnimatedVisibility(
+                visible = visible && infoVisible && item != null,
+                enter = fadeIn() + expandVertically(spring(stiffness = 500f)),
+                exit = fadeOut() + shrinkVertically(),
+            ) {
+                if (item != null) {
+                    InfoPanel(
+                        item,
+                        details,
+                        backdrop,
+                        Modifier.padding(horizontal = 16.dp)
+                            .widthIn(max = PvotAdaptiveDefaults.ContentMaxWidth),
+                    )
+                }
+            }
+        }
+        AnimatedVisibility(
+            visible =
+                visible &&
+                    placement.filmstrip &&
+                    !(infoVisible && !placement.sideInfo) &&
+                    items.size > 1,
+            enter = fadeIn(),
+            exit = fadeOut(),
+        ) {
+            Filmstrip(items, currentIndex, onPick, Modifier.padding(bottom = 12.dp))
+        }
+        AnimatedVisibility(
+            visible = visible,
+            enter = fadeIn() + slideInVertically { it / 2 },
+            exit = fadeOut() + slideOutVertically { it / 2 },
+        ) {
+            if (item != null) ActionBar(item, backdrop, actions, onInfo)
+        }
+    }
 }
