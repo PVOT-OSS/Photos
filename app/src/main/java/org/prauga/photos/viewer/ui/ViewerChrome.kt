@@ -3,8 +3,6 @@
 
 package org.prauga.photos.viewer.ui
 
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
@@ -32,14 +30,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -58,6 +54,7 @@ import org.prauga.photos.common.format.formatDayLong
 import org.prauga.photos.common.format.formatRelativeDay
 import org.prauga.photos.common.format.formatSize
 import org.prauga.photos.common.format.formatTime
+import org.prauga.photos.common.ui.ActionIcon
 import org.prauga.photos.media.model.CaptureDetails
 import org.prauga.photos.media.model.MediaItem
 
@@ -157,38 +154,20 @@ private fun ActionBar(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ActionIcon(R.drawable.ic_share_2, R.string.action_share) { actions.share(item) }
+            ActionIcon(R.drawable.ic_share_2, R.string.action_share, { actions.share(item) })
             if (actions.canFavorite) {
                 ActionIcon(
                     icon = if (item.isFavorite) R.drawable.ic_heart_filled else R.drawable.ic_heart,
                     label =
                         if (item.isFavorite) R.string.action_unfavorite
                         else R.string.action_favorite,
+                    onClick = { actions.toggleFavorite(item) },
                     tint = if (item.isFavorite) MaterialTheme.colorScheme.error else null,
-                ) {
-                    actions.toggleFavorite(item)
-                }
+                )
             }
             ActionIcon(R.drawable.ic_info_circle, R.string.action_info, onClick = onInfo)
-            ActionIcon(R.drawable.ic_trash, R.string.action_delete) { actions.delete(item) }
+            ActionIcon(R.drawable.ic_trash, R.string.action_delete, { actions.delete(item) })
         }
-    }
-}
-
-@Composable
-private fun ActionIcon(
-    @DrawableRes icon: Int,
-    @StringRes label: Int,
-    tint: Color? = null,
-    onClick: () -> Unit,
-) {
-    IconButton(onClick = onClick) {
-        Icon(
-            painter = painterResource(icon),
-            contentDescription = stringResource(label),
-            tint = tint ?: MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(24.dp),
-        )
     }
 }
 

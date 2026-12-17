@@ -4,6 +4,7 @@
 package org.prauga.photos.common.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -21,11 +22,13 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -76,6 +79,7 @@ private const val LAST_BADGE_STEP = 2
 private const val PINCH_IN_THRESHOLD = 1.35f
 private const val PINCH_OUT_THRESHOLD = 0.74f
 private const val REVEAL_OFFSET_DIVISOR = 3
+private const val SELECTED_SCALE = 0.86f
 
 @Composable
 fun MediaGrid(
@@ -85,6 +89,7 @@ fun MediaGrid(
     onOpen: (MediaItem) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
+    selection: SelectionState? = null,
     footer: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -92,6 +97,8 @@ fun MediaGrid(
     val scope = rememberCoroutineScope()
     var step by rememberSaveable { mutableIntStateOf(DEFAULT_TILE_STEP) }
     RevealFromRegistry(registry, items, state)
+    LaunchedEffect(items, selection) { selection?.retain(items) }
+    val currentItems by rememberUpdatedState(items)
 
     LazyVerticalGrid(
         columns = remember(step) { TileWidthCells(TileSteps[step]) },
@@ -111,13 +118,17 @@ fun MediaGrid(
                         haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                         scope.launch { state.scrollToItem(anchor) }
                     },
-                ),
+                )
+                .dragToSelect(state, { currentItems }, selection, contentPadding) {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                },
     ) {
         items(items, key = { it.id }, contentType = { "tile" }) { item ->
             MediaTile(
                 item = item,
                 hidden = registry.hiddenId == item.id,
                 showBadges = step <= LAST_BADGE_STEP,
+                selected = selection?.takeIf { it.active }?.let { item.id in it.selected },
                 request =
                     remember(item.cacheKey, step == LARGE_TILE_STEP) {
                         thumbnailRequest(context, item, large = step == LARGE_TILE_STEP)
@@ -125,7 +136,9 @@ fun MediaGrid(
                 modifier =
                     Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
                         .onGloballyPositioned { registry.place(item.id, it.boundsInRoot()) }
-                        .clickable { onOpen(item) },
+                        .clickable {
+                            if (selection?.active == true) selection.toggle(item) else onOpen(item)
+                        },
             )
             DisposableEffect(item.id) { onDispose { registry.remove(item.id) } }
         }
@@ -169,6 +182,7 @@ private fun MediaTile(
     showBadges: Boolean,
     request: ImageRequest,
     modifier: Modifier = Modifier,
+    selected: Boolean? = null,
 ) {
     val overlay = colorResource(R.color.media_overlay_content)
     val badgeStyle =
@@ -186,8 +200,16 @@ private fun MediaTile(
             model = request,
             contentDescription = item.displayName,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (hidden) 0f else 1f },
+            modifier =
+                Modifier.fillMaxSize().graphicsLayer {
+                    alpha = if (hidden) 0f else 1f
+                    val scale = if (selected == true) SELECTED_SCALE else 1f
+                    scaleX = scale
+                    scaleY = scale
+                },
         )
+        if (selected != null)
+            SelectionMark(selected, Modifier.align(Alignment.TopEnd).padding(6.dp))
         if (showBadges && !hidden) {
             if (item.isVideo) {
                 Text(
@@ -295,3 +317,28 @@ private fun Modifier.pinchToStep(step: () -> Int, lastStep: Int, onStep: (Int) -
             } while (event.changes.any { it.pressed })
         }
     }
+
+@Composable
+private fun SelectionMark(selected: Boolean, modifier: Modifier = Modifier) {
+    val overlay = colorResource(R.color.media_overlay_content)
+    if (selected) {
+        Box(
+            modifier.size(22.dp).background(overlay, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_circle_check_filled),
+                contentDescription = stringResource(R.string.selected),
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(24.dp),
+            )
+        }
+    } else {
+        Box(
+            modifier
+                .size(22.dp)
+                .background(colorResource(R.color.media_scrim).copy(alpha = 0.2f), CircleShape)
+                .border(1.5.dp, overlay, CircleShape)
+        )
+    }
+}

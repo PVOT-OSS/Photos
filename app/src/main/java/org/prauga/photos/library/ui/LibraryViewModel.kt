@@ -10,10 +10,13 @@ import java.time.ZoneId
 import javax.inject.Inject
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import org.prauga.photos.common.ui.MediaChangeRequests
+import org.prauga.photos.common.ui.MediaEffect
 import org.prauga.photos.common.ui.WhileUiSubscribed
 import org.prauga.photos.di.DefaultDispatcher
 import org.prauga.photos.media.data.MediaRepository
@@ -37,4 +40,14 @@ constructor(repository: MediaRepository, @DefaultDispatcher dispatcher: Coroutin
             }
             .flowOn(dispatcher)
             .stateIn(viewModelScope, WhileUiSubscribed, LibraryUiState())
+
+    private val changes = MediaChangeRequests(repository, viewModelScope)
+    val effects: Flow<MediaEffect> = changes.effects
+
+    fun onEvent(event: LibraryEvent) {
+        when (event) {
+            is LibraryEvent.FavoriteRequested -> changes.favorite(event.items, event.favorite)
+            is LibraryEvent.DeleteRequested -> changes.delete(event.items)
+        }
+    }
 }

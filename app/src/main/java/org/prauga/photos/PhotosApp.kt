@@ -201,26 +201,30 @@ private fun HomeTabs(
 ) {
     val density = LocalDensity.current
     var bottomBarsHeight by remember { mutableStateOf(0.dp) }
+    var selecting by remember { mutableStateOf(false) }
     PvotScreenScaffold(
         // The library's photos run under a side camera cutout; its text keeps clear.
         fullBleedContent = tab == LIBRARY_TAB,
         bottomBar = {
-            BottomBars(
-                tab = tab,
-                onTab = {
-                    onTab(it)
-                    bars.expand()
-                },
-                libraryMode = libraryMode,
-                onLibraryMode = onLibraryMode,
-                collapsed = bars.collapsed,
-                short = short,
-                // Measured only while expanded, so collapsing doesn't move the content under it.
-                modifier =
-                    Modifier.onSizeChanged {
-                        if (!bars.collapsed) bottomBarsHeight = with(density) { it.height.toDp() }
+            if (!selecting)
+                BottomBars(
+                    tab = tab,
+                    onTab = {
+                        onTab(it)
+                        bars.expand()
                     },
-            )
+                    libraryMode = libraryMode,
+                    onLibraryMode = onLibraryMode,
+                    collapsed = bars.collapsed,
+                    short = short,
+                    // Measured only while expanded, so collapsing doesn't move the content under
+                    // it.
+                    modifier =
+                        Modifier.onSizeChanged {
+                            if (!bars.collapsed)
+                                bottomBarsHeight = with(density) { it.height.toDp() }
+                        },
+                )
         },
     ) { _ ->
         Crossfade(
@@ -242,6 +246,7 @@ private fun HomeTabs(
                 onAlbumChange = onAlbumChange,
                 onView = onView,
                 onManageAccess = access::request,
+                onSelectingChange = { selecting = it },
             )
         }
     }
@@ -261,6 +266,7 @@ private fun TabPane(
     onAlbumChange: (String?) -> Unit,
     onView: (ViewerRequest) -> Unit,
     onManageAccess: () -> Unit,
+    onSelectingChange: (Boolean) -> Unit,
 ) {
     when {
         selected == LIBRARY_TAB ->
@@ -272,6 +278,7 @@ private fun TabPane(
                 registry = registry,
                 onOpen = { onView(ViewerRequest(ViewerViewModel.LIBRARY_SOURCE, it.id)) },
                 banner = { if (partialAccess) PartialAccessBanner(onManage = onManageAccess) },
+                onSelectingChange = onSelectingChange,
             )
         albumBeside ->
             PvotTwoPane(
@@ -289,6 +296,7 @@ private fun TabPane(
                         registry = registry,
                         onAlbumChange = onAlbumChange,
                         onView = onView,
+                        onSelectingChange = onSelectingChange,
                     )
                 },
                 modifier = Modifier.fillMaxSize(),
@@ -304,6 +312,7 @@ private fun AlbumPane(
     registry: TileRegistry,
     onAlbumChange: (String?) -> Unit,
     onView: (ViewerRequest) -> Unit,
+    onSelectingChange: (Boolean) -> Unit,
 ) {
     if (albumId == null) {
         AlbumPlaceholder()
@@ -317,6 +326,7 @@ private fun AlbumPane(
         onBack = null,
         onMissing = { if (currentAlbum == albumId) onAlbumChange(null) },
         bottomInset = bottomInset,
+        onSelectingChange = onSelectingChange,
     )
 }
 

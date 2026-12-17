@@ -5,6 +5,7 @@ package org.prauga.photos.common.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,8 +16,10 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.font.FontWeight
@@ -35,6 +38,7 @@ fun LargeTitleHeader(
     topInset: Dp = 0.dp,
     tintStatusBar: Boolean = true,
     belowStatusBar: Boolean = false,
+    action: (@Composable () -> Unit)? = null,
 ) {
     val scrim = colorResource(R.color.media_scrim)
     val background = MaterialTheme.colorScheme.background
@@ -71,6 +75,23 @@ fun LargeTitleHeader(
                 bottom = if (short) 16.dp else 28.dp,
             )
     ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            HeaderTitles(title, subtitle, color, shadow, short, Modifier.weight(1f))
+            action?.invoke()
+        }
+    }
+}
+
+@Composable
+private fun HeaderTitles(
+    title: String,
+    subtitle: String,
+    color: Color,
+    shadow: Shadow?,
+    short: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier) {
         Text(
             text = title,
             style =

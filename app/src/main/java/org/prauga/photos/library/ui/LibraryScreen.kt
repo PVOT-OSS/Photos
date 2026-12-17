@@ -40,13 +40,19 @@ import org.prauga.photos.R
 import org.prauga.photos.common.format.formatMonthYear
 import org.prauga.photos.common.format.formatShortMonthYear
 import org.prauga.photos.common.format.formatYear
+import org.prauga.photos.common.ui.ConfirmationLauncher
 import org.prauga.photos.common.ui.FOOTER_KEY
 import org.prauga.photos.common.ui.GridCountFooter
 import org.prauga.photos.common.ui.LargeTitleHeader
 import org.prauga.photos.common.ui.MediaGrid
+import org.prauga.photos.common.ui.SelectButton
+import org.prauga.photos.common.ui.SelectionOverlay
+import org.prauga.photos.common.ui.SelectionState
 import org.prauga.photos.common.ui.TileRegistry
 import org.prauga.photos.common.ui.largeTitleClearance
+import org.prauga.photos.common.ui.rememberSelectionState
 import org.prauga.photos.common.ui.scrolledUnderTop
+import org.prauga.photos.common.ui.selectionTitle
 import org.prauga.photos.common.ui.stableStatusBars
 import org.prauga.photos.media.model.MediaItem
 
@@ -61,11 +67,38 @@ fun LibraryScreen(
     registry: TileRegistry,
     onOpen: (MediaItem) -> Unit,
     banner: @Composable () -> Unit,
+    onSelectingChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
     viewModel: LibraryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    ConfirmationLauncher(viewModel.effects)
     if (!state.loaded) return
-    LibraryContent(state, bottomInset, mode, onModeChange, gridState, registry, onOpen, banner)
+    val selection = rememberSelectionState()
+    Box(modifier.fillMaxSize()) {
+        LibraryContent(
+            state,
+            bottomInset,
+            mode,
+            onModeChange,
+            gridState,
+            registry,
+            onOpen,
+            banner,
+            selection,
+        )
+        if (mode == LibraryMode.All) {
+            SelectionOverlay(
+                selection = selection,
+                items = state.items,
+                onSelectingChange = onSelectingChange,
+                onFavorite = { items, favorite ->
+                    viewModel.onEvent(LibraryEvent.FavoriteRequested(items, favorite))
+                },
+                onDelete = { viewModel.onEvent(LibraryEvent.DeleteRequested(it)) },
+            )
+        }
+    }
 }
 
 @Composable
@@ -78,6 +111,7 @@ private fun LibraryContent(
     registry: TileRegistry,
     onOpen: (MediaItem) -> Unit,
     banner: @Composable () -> Unit,
+    selection: SelectionState,
 ) {
     val context = LocalContext.current
     // Created once the library has loaded: far past the end, they open on the newest row.
@@ -98,7 +132,7 @@ private fun LibraryContent(
         ) { shown ->
             when (shown) {
                 LibraryMode.All ->
-                    AllMedia(items, state.months, gridState, registry, onOpen, padding)
+                    AllMedia(items, state.months, gridState, registry, onOpen, padding, selection)
                 LibraryMode.Months ->
                     MediaGroupList(
                         groups = state.months,
@@ -125,10 +159,12 @@ private fun LibraryContent(
             }
         }
         if (items.isEmpty()) EmptyLibrary(Modifier.align(Alignment.Center))
-        LargeTitleHeader(
-            title = stringResource(R.string.tab_library),
-            subtitle = if (mode == LibraryMode.All) subtitle else "",
-            overMedia = mode == LibraryMode.All && gridState.scrolledUnderTop(),
+        LibraryHeader(
+            mode = mode,
+            subtitle = subtitle,
+            empty = items.isEmpty(),
+            overMedia = gridState.scrolledUnderTop(),
+            selection = selection,
             modifier = Modifier.align(Alignment.TopCenter),
         )
         BelowTitle(Modifier.align(Alignment.TopCenter)) { banner() }
@@ -143,6 +179,7 @@ private fun AllMedia(
     registry: TileRegistry,
     onOpen: (MediaItem) -> Unit,
     padding: PaddingValues,
+    selection: SelectionState,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -159,6 +196,7 @@ private fun AllMedia(
             registry = registry,
             onOpen = onOpen,
             contentPadding = padding,
+            selection = selection,
             footer = if (items.isNotEmpty()) ({ GridCountFooter(items) }) else null,
         )
         PvotFastScroller(
@@ -215,4 +253,30 @@ private fun rememberTopMonth(
                 .orEmpty()
         }
     }
+}
+
+@Composable
+private fun LibraryHeader(
+    mode: LibraryMode,
+    subtitle: String,
+    empty: Boolean,
+    overMedia: Boolean,
+    selection: SelectionState,
+    modifier: Modifier = Modifier,
+) {
+    val all = mode == LibraryMode.All
+    LargeTitleHeader(
+        title =
+            if (selection.active) selectionTitle(selection.selected.size)
+            else stringResource(R.string.tab_library),
+        subtitle = if (all && !selection.active) subtitle else "",
+        overMedia = all && overMedia,
+        modifier = modifier,
+        action =
+            if (all && !empty) {
+                { SelectButton(selection.active, selection::toggleSelecting) }
+            } else {
+                null
+            },
+    )
 }

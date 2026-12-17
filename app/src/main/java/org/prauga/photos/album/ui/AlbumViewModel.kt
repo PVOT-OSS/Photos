@@ -9,9 +9,12 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import org.prauga.photos.common.ui.MediaChangeRequests
+import org.prauga.photos.common.ui.MediaEffect
 import org.prauga.photos.common.ui.WhileUiSubscribed
 import org.prauga.photos.media.data.MediaRepository
 import org.prauga.photos.media.model.AlbumLookup
@@ -32,6 +35,16 @@ constructor(@Assisted albumId: String, repository: MediaRepository) : ViewModel(
                 }
             }
             .stateIn(viewModelScope, WhileUiSubscribed, AlbumUiState())
+
+    private val changes = MediaChangeRequests(repository, viewModelScope)
+    val effects: Flow<MediaEffect> = changes.effects
+
+    fun onEvent(event: AlbumEvent) {
+        when (event) {
+            is AlbumEvent.FavoriteRequested -> changes.favorite(event.items, event.favorite)
+            is AlbumEvent.DeleteRequested -> changes.delete(event.items)
+        }
+    }
 
     @AssistedFactory
     interface Factory {

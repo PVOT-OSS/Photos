@@ -61,4 +61,12 @@
     <string name="exif_iso">ISO %1$s</string>
     <string name="exif_focal_length">%1$.1f mm</string>
     <string name="time_remaining">−%1$s</string>
+    <string name="selected">Selected</string>
+    <string name="action_select">Select</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="select_items">Select items</string>
+    <plurals name="selected_count">
+        <item quantity="one">%1$s selected</item>
+        <item quantity="other">%1$s selected</item>
+    </plurals>
 </resources>

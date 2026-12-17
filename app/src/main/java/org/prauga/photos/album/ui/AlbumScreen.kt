@@ -34,16 +34,23 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.designsystem.components.PvotGlassIconButton
+import com.prauga.pvot.designsystem.effects.PvotGlassBackdrop
 import com.prauga.pvot.designsystem.effects.pvotGlassBackdrop
 import com.prauga.pvot.designsystem.effects.rememberPvotGlassBackdrop
 import org.prauga.photos.R
+import org.prauga.photos.common.ui.ConfirmationLauncher
 import org.prauga.photos.common.ui.GridCountFooter
 import org.prauga.photos.common.ui.LargeTitleHeader
 import org.prauga.photos.common.ui.MediaGrid
+import org.prauga.photos.common.ui.SelectButton
+import org.prauga.photos.common.ui.SelectionOverlay
+import org.prauga.photos.common.ui.SelectionState
 import org.prauga.photos.common.ui.TileRegistry
 import org.prauga.photos.common.ui.albumTitle
 import org.prauga.photos.common.ui.largeTitleClearance
+import org.prauga.photos.common.ui.rememberSelectionState
 import org.prauga.photos.common.ui.scrolledUnderTop
+import org.prauga.photos.common.ui.selectionTitle
 import org.prauga.photos.common.ui.stableNavigationBars
 import org.prauga.photos.common.ui.stableStatusBars
 import org.prauga.photos.media.model.Album
@@ -60,16 +67,31 @@ fun AlbumScreen(
     onOpen: (MediaItem) -> Unit,
     onBack: (() -> Unit)?,
     onMissing: () -> Unit,
+    modifier: Modifier = Modifier,
     bottomInset: Dp = 0.dp,
+    onSelectingChange: (Boolean) -> Unit = {},
     viewModel: AlbumViewModel =
         hiltViewModel<AlbumViewModel, AlbumViewModel.Factory>(key = "album:$albumId") {
             it.create(albumId)
         },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    ConfirmationLauncher(viewModel.effects)
     LaunchedEffect(state.missing) { if (state.missing) onMissing() }
     val album = state.album ?: return
-    AlbumContent(album, registry, onOpen, onBack, bottomInset)
+    val selection = rememberSelectionState()
+    Box(modifier.fillMaxSize()) {
+        AlbumContent(album, registry, onOpen, onBack, bottomInset, selection)
+        SelectionOverlay(
+            selection = selection,
+            items = album.items,
+            onSelectingChange = onSelectingChange,
+            onFavorite = { items, favorite ->
+                viewModel.onEvent(AlbumEvent.FavoriteRequested(items, favorite))
+            },
+            onDelete = { viewModel.onEvent(AlbumEvent.DeleteRequested(it)) },
+        )
+    }
 }
 
 @Composable
@@ -79,6 +101,7 @@ private fun AlbumContent(
     onOpen: (MediaItem) -> Unit,
     onBack: (() -> Unit)?,
     bottomInset: Dp,
+    selection: SelectionState,
 ) {
     val gridState = remember(album.id) { LazyGridState(firstVisibleItemIndex = album.items.size) }
     val backdrop = rememberPvotGlassBackdrop()
@@ -107,11 +130,15 @@ private fun AlbumContent(
                 registry = registry,
                 onOpen = onOpen,
                 contentPadding = PaddingValues(top = top, bottom = bottom),
+                selection = selection,
                 footer = { GridCountFooter(album.items) },
             )
             LargeTitleHeader(
-                title = albumTitle(album),
+                title =
+                    if (selection.active) selectionTitle(selection.selected.size)
+                    else albumTitle(album),
                 subtitle = "",
+                action = { SelectButton(selection.active, selection::toggleSelecting) },
                 modifier = Modifier.align(Alignment.TopCenter),
                 overMedia = overMedia,
                 topInset = backRoom,
@@ -119,25 +146,34 @@ private fun AlbumContent(
                 belowStatusBar = inPane,
             )
         }
-        if (onBack != null) {
-            PvotGlassIconButton(
-                onClick = onBack,
-                backdrop = backdrop,
-                contentColor =
-                    if (overMedia) colorResource(R.color.media_overlay_content)
-                    else MaterialTheme.colorScheme.onSurface,
-                modifier =
-                    Modifier.windowInsetsPadding(WindowInsets.stableStatusBars)
-                        .windowInsetsPadding(sides)
-                        .padding(start = 16.dp, top = 8.dp),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_chevron_left),
-                    contentDescription = stringResource(R.string.action_back),
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-        }
+        if (onBack != null) AlbumBackButton(onBack, backdrop, overMedia)
+    }
+}
+
+@Composable
+private fun AlbumBackButton(
+    onBack: () -> Unit,
+    backdrop: PvotGlassBackdrop,
+    overMedia: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    PvotGlassIconButton(
+        onClick = onBack,
+        backdrop = backdrop,
+        contentColor =
+            if (overMedia) colorResource(R.color.media_overlay_content)
+            else MaterialTheme.colorScheme.onSurface,
+        modifier =
+            modifier
+                .windowInsetsPadding(WindowInsets.stableStatusBars)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                .padding(start = 16.dp, top = 8.dp),
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_chevron_left),
+            contentDescription = stringResource(R.string.action_back),
+            modifier = Modifier.size(22.dp),
+        )
     }
 }
 
