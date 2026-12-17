@@ -4,9 +4,11 @@
 plugins {
     alias(libs.plugins.pvot.android.application)
     alias(libs.plugins.pvot.android.compose)
-    alias(libs.plugins.hilt)
-    alias(libs.plugins.ksp)
+    alias(libs.plugins.pvot.hilt)
+    alias(libs.plugins.dependency.guard)
 }
+
+dependencyGuard { configuration("releaseRuntimeClasspath") { tree = true } }
 
 // Semantic versioning: MAJOR for changes people must adapt to, MINOR for features, PATCH for fixes.
 // versionCode = MAJOR * 10000 + MINOR * 100 + PATCH (1.2.3 is 10203); releases are tagged v<versionName>.
@@ -19,7 +21,6 @@ android {
 
     defaultConfig {
         applicationId = "org.prauga.photos"
-        minSdk = 29
         targetSdk = 37
         versionCode = versionMajor * 10000 + versionMinor * 100 + versionPatch
         versionName = "$versionMajor.$versionMinor.$versionPatch"
@@ -53,9 +54,6 @@ dependencies {
     implementation(libs.telephoto.zoomable.image.coil3)
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.ui.compose)
-    implementation(libs.hilt.android)
-    ksp(libs.hilt.compiler)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.timber)
-    testImplementation(libs.junit)
 }

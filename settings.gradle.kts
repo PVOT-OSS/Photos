@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 pluginManagement {
-    includeBuild("PvotLib/build-logic")
+    includeBuild("build-logic")
     repositories {
         google {
             content {
@@ -23,17 +23,16 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        maven("https://pvot-oss.github.io/PvotLib/maven") {
+            content { includeGroup("com.prauga.pvot") }
+        }
     }
 }
 
 rootProject.name = "Photos"
 
-// PvotLib is a submodule so it can change alongside the app; its modules replace the Maven ones.
-includeBuild("PvotLib") {
-    dependencySubstitution {
-        substitute(module("com.prauga.pvot:design-system")).using(project(":design-system"))
-        substitute(module("com.prauga.pvot:core-ui")).using(project(":core-ui"))
-    }
-}
-
 include(":app")
+
+include(":quality:konsist")
+
+if (file("PvotLib/settings.gradle.kts").exists()) includeBuild("PvotLib")
