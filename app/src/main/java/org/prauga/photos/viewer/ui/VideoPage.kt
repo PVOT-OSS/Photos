@@ -54,7 +54,7 @@ import org.prauga.photos.common.format.formatDuration
 import org.prauga.photos.common.ui.thumbnailRequest
 import org.prauga.photos.media.model.MediaItem
 
-private const val PositionPollMs = 100L
+private const val POSITION_POLL_MS = 100L
 
 @Composable
 fun VideoPage(item: MediaItem, playing: Boolean, chromeVisible: Boolean, onTap: () -> Unit) {
@@ -147,7 +147,7 @@ private fun VideoControls(player: ExoPlayer, visible: Boolean) {
             position = player.currentPosition
             duration = player.duration.takeIf { it > 0 } ?: 1L
             fraction = (position.toFloat() / duration).coerceIn(0f, 1f)
-            delay(PositionPollMs)
+            delay(POSITION_POLL_MS)
         }
     }
     Box(Modifier.fillMaxSize()) {

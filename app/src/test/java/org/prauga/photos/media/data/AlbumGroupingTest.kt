@@ -65,8 +65,8 @@ class AlbumGroupingTest {
         val items = listOf(item(1, 10, bucket = 7, video = true))
 
         assertEquals("bucket:7", albumOf(items, "bucket:7")?.id)
-        assertEquals(AlbumKind.Videos, albumOf(items, VideosAlbumId)?.kind)
-        assertNull(albumOf(items, FavoritesAlbumId))
+        assertEquals(AlbumKind.Videos, albumOf(items, VIDEOS_ALBUM_ID)?.kind)
+        assertNull(albumOf(items, FAVORITES_ALBUM_ID))
         assertNull(albumOf(items, "bucket:8"))
     }
 }

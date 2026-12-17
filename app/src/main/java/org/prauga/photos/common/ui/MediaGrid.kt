@@ -70,11 +70,12 @@ import org.prauga.photos.media.model.MediaItem
  * a tablet.
  */
 private val TileSteps = listOf(360.dp, 120.dp, 72.dp, 40.dp)
-private const val DefaultTileStep = 1
-private const val LargeTileStep = 0
-private const val LastBadgeStep = 2
-private const val PinchInThreshold = 1.35f
-private const val PinchOutThreshold = 0.74f
+private const val DEFAULT_TILE_STEP = 1
+private const val LARGE_TILE_STEP = 0
+private const val LAST_BADGE_STEP = 2
+private const val PINCH_IN_THRESHOLD = 1.35f
+private const val PINCH_OUT_THRESHOLD = 0.74f
+private const val REVEAL_OFFSET_DIVISOR = 3
 
 @Composable
 fun MediaGrid(
@@ -89,14 +90,17 @@ fun MediaGrid(
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
-    var step by rememberSaveable { mutableIntStateOf(DefaultTileStep) }
+    var step by rememberSaveable { mutableIntStateOf(DEFAULT_TILE_STEP) }
     val currentItems by rememberUpdatedState(items)
 
     SideEffect {
         registry.reveal = { item ->
             val index = currentItems.indexOfFirst { it.id == item.id }
             if (index >= 0 && !state.isFullyVisible(index)) {
-                state.scrollToItem(index, -state.layoutInfo.viewportSize.height / 3)
+                state.scrollToItem(
+                    index,
+                    -state.layoutInfo.viewportSize.height / REVEAL_OFFSET_DIVISOR,
+                )
                 withFrameNanos {}
             }
         }
@@ -120,8 +124,8 @@ fun MediaGrid(
                             event.changes.forEach { it.consume() }
                             val next =
                                 when {
-                                    zoom > PinchInThreshold && step > 0 -> step - 1
-                                    zoom < PinchOutThreshold && step < TileSteps.lastIndex ->
+                                    zoom > PINCH_IN_THRESHOLD && step > 0 -> step - 1
+                                    zoom < PINCH_OUT_THRESHOLD && step < TileSteps.lastIndex ->
                                         step + 1
                                     else -> step
                                 }
@@ -141,10 +145,10 @@ fun MediaGrid(
             MediaTile(
                 item = item,
                 hidden = registry.hiddenId == item.id,
-                showBadges = step <= LastBadgeStep,
+                showBadges = step <= LAST_BADGE_STEP,
                 request =
-                    remember(item.cacheKey, step == LargeTileStep) {
-                        thumbnailRequest(context, item, large = step == LargeTileStep)
+                    remember(item.cacheKey, step == LARGE_TILE_STEP) {
+                        thumbnailRequest(context, item, large = step == LARGE_TILE_STEP)
                     },
                 modifier =
                     Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
@@ -154,14 +158,14 @@ fun MediaGrid(
             DisposableEffect(item.id) { onDispose { registry.remove(item.id) } }
         }
         if (footer != null) {
-            item(key = FooterKey, span = { GridItemSpan(maxLineSpan) }, contentType = FooterKey) {
+            item(key = FOOTER_KEY, span = { GridItemSpan(maxLineSpan) }, contentType = FOOTER_KEY) {
                 footer()
             }
         }
     }
 }
 
-const val FooterKey: String = "footer"
+const val FOOTER_KEY: String = "footer"
 
 /** As many columns as fit with tiles at least [target] wide, and never fewer than one. */
 private class TileWidthCells(private val target: Dp) : GridCells {

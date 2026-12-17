@@ -26,7 +26,7 @@ import org.prauga.photos.media.model.AlbumLookup
 import org.prauga.photos.media.model.CaptureDetails
 import org.prauga.photos.media.model.MediaItem
 
-/** [source] is [LibrarySource] or an album id. */
+/** [source] is [LIBRARY_SOURCE] or an album id. */
 @HiltViewModel(assistedFactory = ViewerViewModel.Factory::class)
 class ViewerViewModel
 @AssistedInject
@@ -36,7 +36,7 @@ constructor(@Assisted source: String, private val repository: MediaRepository) :
 
     val uiState: StateFlow<ViewerUiState> =
         combine(
-                if (source == LibrarySource) {
+                if (source == LIBRARY_SOURCE) {
                     repository.media.map { it.orEmpty().toImmutableList() to (it != null) }
                 } else {
                     repository.album(source).map {
@@ -71,6 +71,6 @@ constructor(@Assisted source: String, private val repository: MediaRepository) :
     }
 
     companion object {
-        const val LibrarySource: String = "library"
+        const val LIBRARY_SOURCE: String = "library"
     }
 }

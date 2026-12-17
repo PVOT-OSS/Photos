@@ -86,10 +86,11 @@ private val SnapBackSpring =
         stiffness = 500f,
         visibilityThreshold = Offset(1f, 1f),
     )
-private const val DismissVelocity = 1800f
-private const val DragShrink = 0.3f
-private const val MaxZoom = 6f
-private const val BackDragShare = 0.25f
+private const val DISMISS_VELOCITY = 1800f
+private const val DRAG_SHRINK = 0.3f
+private const val MAX_ZOOM = 6f
+private const val BACK_DRAG_SHARE = 0.25f
+private const val ZOOMED_FRACTION = 0.01f
 
 @Composable
 fun ViewerScreen(
@@ -182,7 +183,7 @@ private fun ViewerContent(
             )
         val dismissDistance = with(density) { 160.dp.toPx() }
         val dragFraction = (abs(drag.value.y) / (container.height / 2)).coerceIn(0f, 1f)
-        val dragScale = 1f - DragShrink * dragFraction
+        val dragScale = 1f - DRAG_SHRINK * dragFraction
 
         fun close() {
             if (phase == Phase.Closing) return
@@ -209,7 +210,7 @@ private fun ViewerContent(
         PredictiveBackHandler(enabled = phase == Phase.Open && !info) { events ->
             try {
                 events.collect {
-                    drag.snapTo(Offset(0f, it.progress * container.height * BackDragShare))
+                    drag.snapTo(Offset(0f, it.progress * container.height * BACK_DRAG_SHARE))
                 }
                 close()
             } catch (e: CancellationException) {
@@ -260,7 +261,7 @@ private fun ViewerContent(
                         enabled = { phase == Phase.Open && !zoomed },
                         onDrag = { scope.launch { drag.snapTo(it) } },
                         onRelease = { offset, velocity ->
-                            if (offset.y > dismissDistance || velocity.y > DismissVelocity) close()
+                            if (offset.y > dismissDistance || velocity.y > DISMISS_VELOCITY) close()
                             else scope.launch { drag.animateTo(Offset.Zero, SnapBackSpring) }
                         },
                     )
@@ -344,7 +345,7 @@ private fun PhotoPage(
     val context = LocalContext.current
     val state =
         rememberZoomableImageState(
-            rememberZoomableState(zoomSpec = ZoomSpec(maxZoomFactor = MaxZoom))
+            rememberZoomableState(zoomSpec = ZoomSpec(maxZoomFactor = MAX_ZOOM))
         )
     val request =
         remember(item.cacheKey) {
@@ -356,7 +357,7 @@ private fun PhotoPage(
         }
     if (isCurrent) {
         LaunchedEffect(state) {
-            snapshotFlow { (state.zoomableState.zoomFraction ?: 0f) > 0.01f }
+            snapshotFlow { (state.zoomableState.zoomFraction ?: 0f) > ZOOMED_FRACTION }
                 .collect { onZoomedChange(it) }
         }
     } else {

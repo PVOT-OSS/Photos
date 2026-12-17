@@ -12,8 +12,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import kotlin.math.abs
 
-private const val VerticalBias = 1.3f
-private const val SidewaysDamping = 0.6f
+private const val VERTICAL_BIAS = 1.3f
+private const val SIDEWAYS_DAMPING = 0.6f
 
 /**
  * Takes a mostly downward one-finger drag in the Initial pass, before the pager or the zoomable
@@ -48,12 +48,12 @@ internal fun Modifier.dismissGesture(
                 tracker.addPosition(change.uptimeMillis, change.position)
                 val total = change.position - down.position
                 if (!dragging && total.getDistance() > slop) {
-                    if (total.y > 0 && abs(total.y) > abs(total.x) * VerticalBias) dragging = true
+                    if (total.y > 0 && abs(total.y) > abs(total.x) * VERTICAL_BIAS) dragging = true
                     else return@awaitEachGesture
                 }
                 if (dragging) {
                     change.consume()
-                    offset = Offset(total.x * SidewaysDamping, total.y)
+                    offset = Offset(total.x * SIDEWAYS_DAMPING, total.y)
                     onDrag(offset)
                 }
             }

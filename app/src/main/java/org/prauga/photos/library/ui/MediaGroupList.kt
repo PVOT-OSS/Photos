@@ -45,7 +45,7 @@ import kotlinx.collections.immutable.ImmutableList
 import org.prauga.photos.R
 import org.prauga.photos.common.ui.thumbnailRequest
 
-private const val CardAspectRatio = 1.5f
+private const val CARD_ASPECT_RATIO = 1.5f
 
 private val CardMinWidth = 320.dp
 
@@ -87,7 +87,7 @@ private fun GroupCard(group: MediaGroup, title: String, onClick: () -> Unit) {
     val scrim = colorResource(R.color.media_scrim)
     Box(
         Modifier.fillMaxWidth()
-            .aspectRatio(CardAspectRatio)
+            .aspectRatio(CARD_ASPECT_RATIO)
             .pvotPressScale(interaction)
             .clip(RoundedCornerShape(24.dp))
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)

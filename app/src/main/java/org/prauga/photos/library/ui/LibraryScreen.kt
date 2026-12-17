@@ -33,11 +33,12 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.designsystem.components.list.PvotFastScrollSection
 import com.prauga.pvot.designsystem.components.list.PvotFastScroller
+import com.prauga.pvot.designsystem.motion.PvotDurations
 import org.prauga.photos.R
 import org.prauga.photos.common.format.formatMonthYear
 import org.prauga.photos.common.format.formatShortMonthYear
 import org.prauga.photos.common.format.formatYear
-import org.prauga.photos.common.ui.FooterKey
+import org.prauga.photos.common.ui.FOOTER_KEY
 import org.prauga.photos.common.ui.GridCountFooter
 import org.prauga.photos.common.ui.LargeTitleHeader
 import org.prauga.photos.common.ui.MediaGrid
@@ -86,7 +87,7 @@ private fun LibraryContent(
             derivedStateOf {
                 val index =
                     gridState.layoutInfo.visibleItemsInfo
-                        .firstOrNull { it.key != FooterKey && it.offset.y >= 0 }
+                        .firstOrNull { it.key != FOOTER_KEY && it.offset.y >= 0 }
                         ?.index ?: gridState.firstVisibleItemIndex
                 items
                     .getOrNull(index.coerceAtMost(items.lastIndex))
@@ -107,7 +108,11 @@ private fun LibraryContent(
         }
 
     Box(Modifier.fillMaxSize()) {
-        Crossfade(targetState = mode, animationSpec = tween(220), label = "libraryMode") { shown ->
+        Crossfade(
+            targetState = mode,
+            animationSpec = tween(PvotDurations.Short),
+            label = "libraryMode",
+        ) { shown ->
             when (shown) {
                 LibraryMode.All ->
                     Box(Modifier.fillMaxSize()) {

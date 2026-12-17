@@ -42,17 +42,17 @@ constructor(
     val media: StateFlow<List<MediaItem>?> =
         canRead
             .flatMapLatest { if (it) library() else flowOf(null) }
-            .stateIn(scope, SharingStarted.WhileSubscribed(StopTimeoutMs), null)
+            .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
     val folders: StateFlow<List<Album>> =
         media
             .map { folderAlbums(it.orEmpty()) }
-            .stateIn(scope, SharingStarted.WhileSubscribed(StopTimeoutMs), emptyList())
+            .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
 
     val mediaTypes: StateFlow<List<Album>> =
         media
             .map { mediaTypeAlbums(it.orEmpty()) }
-            .stateIn(scope, SharingStarted.WhileSubscribed(StopTimeoutMs), emptyList())
+            .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
 
     fun setCanRead(value: Boolean) {
         canRead.value = value
@@ -74,12 +74,12 @@ constructor(
 
     @OptIn(FlowPreview::class)
     private fun library(): Flow<List<MediaItem>> =
-        merge(flowOf(Unit), source.changes().debounce(ChangeDebounceMs)).conflate().map {
+        merge(flowOf(Unit), source.changes().debounce(CHANGE_DEBOUNCE_MS)).conflate().map {
             source.query()
         }
 
     private companion object {
-        const val StopTimeoutMs = 5_000L
-        const val ChangeDebounceMs = 250L
+        const val STOP_TIMEOUT_MS = 5_000L
+        const val CHANGE_DEBOUNCE_MS = 250L
     }
 }

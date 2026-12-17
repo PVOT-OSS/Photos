@@ -61,6 +61,8 @@ import org.prauga.photos.common.format.formatTime
 import org.prauga.photos.media.model.CaptureDetails
 import org.prauga.photos.media.model.MediaItem
 
+private const val CHROME_SLIDE_DIVISOR = 3
+
 @Composable
 fun ViewerChrome(
     item: MediaItem?,
@@ -80,8 +82,8 @@ fun ViewerChrome(
     Box(Modifier.fillMaxSize()) {
         AnimatedVisibility(
             visible = visible,
-            enter = fadeIn() + slideInVertically { -it / 3 },
-            exit = fadeOut() + slideOutVertically { -it / 3 },
+            enter = fadeIn() + slideInVertically { -it / CHROME_SLIDE_DIVISOR },
+            exit = fadeOut() + slideOutVertically { -it / CHROME_SLIDE_DIVISOR },
             modifier = Modifier.align(Alignment.TopCenter),
         ) {
             Box(
@@ -128,8 +130,8 @@ fun ViewerChrome(
         if (placement.sideInfo) {
             AnimatedVisibility(
                 visible = visible && infoVisible && item != null,
-                enter = fadeIn() + slideInHorizontally { it / 3 },
-                exit = fadeOut() + slideOutHorizontally { it / 3 },
+                enter = fadeIn() + slideInHorizontally { it / CHROME_SLIDE_DIVISOR },
+                exit = fadeOut() + slideOutHorizontally { it / CHROME_SLIDE_DIVISOR },
                 modifier =
                     Modifier.align(Alignment.CenterEnd)
                         .windowInsetsPadding(safe.only(WindowInsetsSides.End))

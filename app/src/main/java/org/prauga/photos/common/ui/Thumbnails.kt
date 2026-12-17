@@ -10,9 +10,9 @@ import coil3.size.Scale
 import org.prauga.photos.media.model.MediaItem
 
 /** Sharp at three columns on a 1080 px wide phone. */
-private const val ThumbnailSize = 384
+private const val THUMBNAIL_SIZE = 384
 
-private const val LargeThumbnailSize = 1080
+private const val LARGE_THUMBNAIL_SIZE = 1080
 
 fun thumbnailKey(item: MediaItem): String = "thumb:${item.cacheKey}"
 
@@ -22,7 +22,7 @@ fun thumbnailKey(item: MediaItem): String = "thumb:${item.cacheKey}"
 fun thumbnailRequest(context: Context, item: MediaItem, large: Boolean = false): ImageRequest =
     ImageRequest.Builder(context)
         .data(item.uri)
-        .size(if (large) LargeThumbnailSize else ThumbnailSize)
+        .size(if (large) LARGE_THUMBNAIL_SIZE else THUMBNAIL_SIZE)
         .scale(Scale.FILL)
         .precision(Precision.INEXACT)
         .memoryCacheKey(if (large) "large:${thumbnailKey(item)}" else thumbnailKey(item))

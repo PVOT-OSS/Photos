@@ -49,6 +49,7 @@ import com.prauga.pvot.designsystem.adaptive.PvotTwoPane
 import com.prauga.pvot.designsystem.adaptive.PvotWindowHeight
 import com.prauga.pvot.designsystem.adaptive.rememberPvotWindowLayout
 import com.prauga.pvot.designsystem.components.PvotScreenScaffold
+import com.prauga.pvot.designsystem.motion.PvotDurations
 import com.prauga.pvot.designsystem.navigation.LocalPvotNavBarSizes
 import com.prauga.pvot.designsystem.navigation.PvotNavBar
 import com.prauga.pvot.designsystem.navigation.PvotTabItem
@@ -66,6 +67,8 @@ import org.prauga.photos.library.ui.LibraryScreen
 import org.prauga.photos.viewer.ui.ViewerScreen
 import org.prauga.photos.viewer.ui.ViewerViewModel
 
+private const val TAB_SLIDE_DIVISOR = 4
+
 private data class ViewerRequest(val source: String, val startId: Long)
 
 private val Tabs =
@@ -78,7 +81,7 @@ private val Tabs =
         ),
     )
 
-private const val LibraryTab = 0
+private const val LIBRARY_TAB = 0
 
 @Composable
 fun PhotosApp(viewModel: PhotosViewModel = hiltViewModel()) {
@@ -91,12 +94,12 @@ fun PhotosApp(viewModel: PhotosViewModel = hiltViewModel()) {
 
     val window = rememberPvotWindowLayout()
     val short = window.height == PvotWindowHeight.Compact
-    var tab by rememberSaveable { mutableIntStateOf(LibraryTab) }
+    var tab by rememberSaveable { mutableIntStateOf(LIBRARY_TAB) }
     var libraryMode by rememberSaveable { mutableStateOf(LibraryMode.All) }
     val bars = rememberCollapsingBarsState()
     val density = LocalDensity.current
     var bottomBarsHeight by remember { mutableStateOf(0.dp) }
-    bars.homeIsTop = !(tab == LibraryTab && libraryMode == LibraryMode.All)
+    bars.homeIsTop = !(tab == LIBRARY_TAB && libraryMode == LibraryMode.All)
     LaunchedEffect(tab, libraryMode) { bars.expand() }
     var albumId by rememberSaveable { mutableStateOf<String?>(null) }
     var viewer by remember { mutableStateOf<ViewerRequest?>(null) }
@@ -105,15 +108,15 @@ fun PhotosApp(viewModel: PhotosViewModel = hiltViewModel()) {
     val libraryGrid = remember { LazyGridState(firstVisibleItemIndex = Int.MAX_VALUE / 2) }
     // Side by side, an album lives in the pane beside Collections and never covers the tabs; the
     // Library tab leaves it there for when Collections is back.
-    val albumBeside = window.twoPane && tab != LibraryTab
+    val albumBeside = window.twoPane && tab != LIBRARY_TAB
     // Full screen only where it was opened, Collections on a narrow window: a hidden pane album
     // must
     // not cover Library when the window narrows.
-    val albumFullScreen = albumId.takeIf { !window.twoPane && tab != LibraryTab }
+    val albumFullScreen = albumId.takeIf { !window.twoPane && tab != LIBRARY_TAB }
     val albumShown = albumFullScreen != null || albumBeside && albumId != null
 
-    BackHandler(enabled = viewer == null && (albumShown || tab != LibraryTab)) {
-        if (albumShown) albumId = null else tab = LibraryTab
+    BackHandler(enabled = viewer == null && (albumShown || tab != LIBRARY_TAB)) {
+        if (albumShown) albumId = null else tab = LIBRARY_TAB
     }
 
     val navSizes = LocalPvotNavBarSizes.current
@@ -127,9 +130,9 @@ fun PhotosApp(viewModel: PhotosViewModel = hiltViewModel()) {
                 transitionSpec = {
                     if (targetState != null) {
                         (slideInHorizontally { it } + fadeIn()) togetherWith
-                            (slideOutHorizontally { -it / 4 } + fadeOut())
+                            (slideOutHorizontally { -it / TAB_SLIDE_DIVISOR } + fadeOut())
                     } else {
-                        (slideInHorizontally { -it / 4 } + fadeIn()) togetherWith
+                        (slideInHorizontally { -it / TAB_SLIDE_DIVISOR } + fadeIn()) togetherWith
                             (slideOutHorizontally { it } + fadeOut())
                     }
                 },
@@ -147,7 +150,7 @@ fun PhotosApp(viewModel: PhotosViewModel = hiltViewModel()) {
                     PvotScreenScaffold(
                         // The library's photos run under a side camera cutout; its text keeps
                         // clear.
-                        fullBleedContent = tab == LibraryTab,
+                        fullBleedContent = tab == LIBRARY_TAB,
                         bottomBar = {
                             BottomBars(
                                 tab = tab,
@@ -171,12 +174,12 @@ fun PhotosApp(viewModel: PhotosViewModel = hiltViewModel()) {
                     ) { _ ->
                         Crossfade(
                             targetState = tab,
-                            animationSpec = tween(220),
+                            animationSpec = tween(PvotDurations.Short),
                             label = "tab",
                             modifier = Modifier.nestedScroll(bars.connection),
                         ) { selected ->
                             when {
-                                selected == LibraryTab ->
+                                selected == LIBRARY_TAB ->
                                     LibraryScreen(
                                         bottomInset = bottomBarsHeight,
                                         mode = libraryMode,
@@ -185,7 +188,7 @@ fun PhotosApp(viewModel: PhotosViewModel = hiltViewModel()) {
                                         registry = registry,
                                         onOpen = {
                                             viewer =
-                                                ViewerRequest(ViewerViewModel.LibrarySource, it.id)
+                                                ViewerRequest(ViewerViewModel.LIBRARY_SOURCE, it.id)
                                         },
                                         banner = {
                                             if (access.access == MediaAccess.Partial) {
@@ -262,7 +265,7 @@ private fun BottomBars(
 ) {
     val modeBar: @Composable (Modifier) -> Unit = { barModifier ->
         AnimatedVisibility(
-            visible = tab == LibraryTab && !collapsed,
+            visible = tab == LIBRARY_TAB && !collapsed,
             enter = fadeIn() + expandVertically(expandFrom = Alignment.Bottom),
             exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Bottom),
             modifier = barModifier,

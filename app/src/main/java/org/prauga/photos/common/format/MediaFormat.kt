@@ -42,7 +42,7 @@ fun formatRelativeDay(ms: Long): String =
     DateUtils.getRelativeTimeSpanString(ms, System.currentTimeMillis(), DateUtils.DAY_IN_MILLIS)
         .toString()
 
-fun formatDuration(ms: Long): String = DateUtils.formatElapsedTime(ms / 1000)
+fun formatDuration(ms: Long): String = DateUtils.formatElapsedTime(ms / DateUtils.SECOND_IN_MILLIS)
 
 fun formatSize(context: Context, bytes: Long): String =
     Formatter.formatShortFileSize(context, bytes)

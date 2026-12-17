@@ -46,7 +46,7 @@ constructor(
     suspend fun query(): List<MediaItem> =
         withContext(io) {
             try {
-                resolver.query(filesUri, projection(), Selection, null, null)?.use(::read).orEmpty()
+                resolver.query(filesUri, projection(), SELECTION, null, null)?.use(::read).orEmpty()
             } catch (e: SecurityException) {
                 Timber.w(e, "Media permission revoked while querying MediaStore")
                 emptyList()
@@ -121,7 +121,7 @@ constructor(
     }
 
     private companion object {
-        const val Selection =
+        const val SELECTION =
             "${FileColumns.MEDIA_TYPE} IN (${FileColumns.MEDIA_TYPE_IMAGE}, ${FileColumns.MEDIA_TYPE_VIDEO})"
     }
 }

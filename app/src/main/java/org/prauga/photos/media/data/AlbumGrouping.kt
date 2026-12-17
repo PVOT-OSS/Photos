@@ -8,8 +8,8 @@ import org.prauga.photos.media.model.Album
 import org.prauga.photos.media.model.AlbumKind
 import org.prauga.photos.media.model.MediaItem
 
-internal const val FavoritesAlbumId = "favorites"
-internal const val VideosAlbumId = "videos"
+internal const val FAVORITES_ALBUM_ID = "favorites"
+internal const val VIDEOS_ALBUM_ID = "videos"
 
 internal fun folderAlbums(items: List<MediaItem>): List<Album> =
     items
@@ -29,17 +29,17 @@ internal fun mediaTypeAlbums(items: List<MediaItem>): List<Album> =
         items
             .filter { it.isFavorite }
             .takeIf { it.isNotEmpty() }
-            ?.let { Album(FavoritesAlbumId, AlbumKind.Favorites, "", it.toImmutableList()) },
+            ?.let { Album(FAVORITES_ALBUM_ID, AlbumKind.Favorites, "", it.toImmutableList()) },
         items
             .filter { it.isVideo }
             .takeIf { it.isNotEmpty() }
-            ?.let { Album(VideosAlbumId, AlbumKind.Videos, "", it.toImmutableList()) },
+            ?.let { Album(VIDEOS_ALBUM_ID, AlbumKind.Videos, "", it.toImmutableList()) },
     )
 
 /** The album with [id] among [items]' media types and folders, or null when none has that id. */
 internal fun albumOf(items: List<MediaItem>, id: String): Album? =
     when (id) {
-        FavoritesAlbumId,
-        VideosAlbumId -> mediaTypeAlbums(items).find { it.id == id }
+        FAVORITES_ALBUM_ID,
+        VIDEOS_ALBUM_ID -> mediaTypeAlbums(items).find { it.id == id }
         else -> folderAlbums(items).find { it.id == id }
     }
