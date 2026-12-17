@@ -3,6 +3,7 @@
 
 package org.prauga.photos.viewer.ui
 
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -32,11 +33,14 @@ class MediaActions(
         get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
 
     fun share(item: MediaItem) {
+        val uri = item.uri.toUri()
+        // The share sheet only previews the stream when it is also the clip.
         val send =
             Intent(Intent.ACTION_SEND)
                 .setType(item.mimeType.ifEmpty { if (item.isVideo) "video/*" else "image/*" })
-                .putExtra(Intent.EXTRA_STREAM, item.uri.toUri())
+                .putExtra(Intent.EXTRA_STREAM, uri)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        send.clipData = ClipData.newRawUri(null, uri)
         context.startActivity(
             Intent.createChooser(send, context.getString(R.string.share_title))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
