@@ -9,11 +9,11 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.ZoneId
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import org.prauga.photos.common.ui.WhileUiSubscribed
 import org.prauga.photos.di.DefaultDispatcher
 import org.prauga.photos.media.data.MediaRepository
 
@@ -35,5 +35,5 @@ constructor(repository: MediaRepository, @DefaultDispatcher dispatcher: Coroutin
                 )
             }
             .flowOn(dispatcher)
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryUiState())
+            .stateIn(viewModelScope, WhileUiSubscribed, LibraryUiState())
 }

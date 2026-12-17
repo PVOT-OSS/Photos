@@ -10,13 +10,13 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.prauga.photos.common.ui.WhileUiSubscribed
 import org.prauga.photos.media.data.MediaRepository
 import org.prauga.photos.media.model.AlbumLookup
 import org.prauga.photos.media.model.CaptureDetails
@@ -47,7 +47,7 @@ constructor(@Assisted source: String, private val repository: MediaRepository) :
             ) { (items, loaded), details ->
                 ViewerUiState(items, loaded, details)
             }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ViewerUiState())
+            .stateIn(viewModelScope, WhileUiSubscribed, ViewerUiState())
 
     fun onEvent(event: ViewerEvent) {
         when (event) {

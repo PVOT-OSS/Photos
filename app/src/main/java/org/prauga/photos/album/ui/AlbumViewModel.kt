@@ -9,10 +9,10 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import org.prauga.photos.common.ui.WhileUiSubscribed
 import org.prauga.photos.media.data.MediaRepository
 import org.prauga.photos.media.model.AlbumLookup
 
@@ -31,7 +31,7 @@ constructor(@Assisted albumId: String, repository: MediaRepository) : ViewModel(
                     is AlbumLookup.Found -> AlbumUiState(it.album)
                 }
             }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AlbumUiState())
+            .stateIn(viewModelScope, WhileUiSubscribed, AlbumUiState())
 
     @AssistedFactory
     interface Factory {
