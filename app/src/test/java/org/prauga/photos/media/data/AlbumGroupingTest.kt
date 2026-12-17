@@ -12,7 +12,13 @@ import org.prauga.photos.media.model.MediaItem
 
 class AlbumGroupingTest {
 
-    private fun item(id: Long, date: Long, bucket: Long, video: Boolean = false, favorite: Boolean = false) =
+    private fun item(
+        id: Long,
+        date: Long,
+        bucket: Long,
+        video: Boolean = false,
+        favorite: Boolean = false,
+    ) =
         MediaItem(
             id = id,
             uri = "content://media/external/images/media/$id",
@@ -32,7 +38,8 @@ class AlbumGroupingTest {
 
     @Test
     fun foldersAreOrderedByTheirNewestItem() {
-        val items = listOf(item(1, 10, bucket = 1), item(2, 20, bucket = 2), item(3, 30, bucket = 1))
+        val items =
+            listOf(item(1, 10, bucket = 1), item(2, 20, bucket = 2), item(3, 30, bucket = 1))
 
         val folders = folderAlbums(items)
 
@@ -45,7 +52,8 @@ class AlbumGroupingTest {
     fun mediaTypesAppearOnlyWhenTheyHaveItems() {
         assertTrue(mediaTypeAlbums(listOf(item(1, 10, bucket = 1))).isEmpty())
 
-        val types = mediaTypeAlbums(listOf(item(1, 10, 1, favorite = true), item(2, 20, 1, video = true)))
+        val types =
+            mediaTypeAlbums(listOf(item(1, 10, 1, favorite = true), item(2, 20, 1, video = true)))
 
         assertEquals(listOf(AlbumKind.Favorites, AlbumKind.Videos), types.map { it.kind })
         assertEquals(listOf(1L), types[0].items.map { it.id })

@@ -71,7 +71,11 @@ private data class ViewerRequest(val source: String, val startId: Long)
 private val Tabs =
     listOf(
         PvotTabItem(R.drawable.ic_photo, R.string.tab_library, R.string.tab_library),
-        PvotTabItem(R.drawable.ic_library_photo, R.string.tab_collections, R.string.tab_collections),
+        PvotTabItem(
+            R.drawable.ic_library_photo,
+            R.string.tab_collections,
+            R.string.tab_collections,
+        ),
     )
 
 private const val LibraryTab = 0
@@ -102,7 +106,8 @@ fun PhotosApp(viewModel: PhotosViewModel = hiltViewModel()) {
     // Side by side, an album lives in the pane beside Collections and never covers the tabs; the
     // Library tab leaves it there for when Collections is back.
     val albumBeside = window.twoPane && tab != LibraryTab
-    // Full screen only where it was opened, Collections on a narrow window: a hidden pane album must
+    // Full screen only where it was opened, Collections on a narrow window: a hidden pane album
+    // must
     // not cover Library when the window narrows.
     val albumFullScreen = albumId.takeIf { !window.twoPane && tab != LibraryTab }
     val albumShown = albumFullScreen != null || albumBeside && albumId != null
@@ -113,7 +118,8 @@ fun PhotosApp(viewModel: PhotosViewModel = hiltViewModel()) {
 
     val navSizes = LocalPvotNavBarSizes.current
     CompositionLocalProvider(
-        LocalPvotNavBarSizes provides if (short) navSizes.copy(barHeight = navSizes.compactBarHeight) else navSizes
+        LocalPvotNavBarSizes provides
+            if (short) navSizes.copy(barHeight = navSizes.compactBarHeight) else navSizes
     ) {
         Box(Modifier.fillMaxSize()) {
             AnimatedContent(
@@ -139,7 +145,8 @@ fun PhotosApp(viewModel: PhotosViewModel = hiltViewModel()) {
                     )
                 } else {
                     PvotScreenScaffold(
-                        // The library's photos run under a side camera cutout; its text keeps clear.
+                        // The library's photos run under a side camera cutout; its text keeps
+                        // clear.
                         fullBleedContent = tab == LibraryTab,
                         bottomBar = {
                             BottomBars(
@@ -152,13 +159,15 @@ fun PhotosApp(viewModel: PhotosViewModel = hiltViewModel()) {
                                 onLibraryMode = { libraryMode = it },
                                 collapsed = bars.collapsed,
                                 short = short,
-                                // Measured only while expanded, so collapsing doesn't move the content under it.
+                                // Measured only while expanded, so collapsing doesn't move the
+                                // content under it.
                                 modifier =
                                     Modifier.onSizeChanged {
-                                        if (!bars.collapsed) bottomBarsHeight = with(density) { it.height.toDp() }
+                                        if (!bars.collapsed)
+                                            bottomBarsHeight = with(density) { it.height.toDp() }
                                     },
                             )
-                        }
+                        },
                     ) { _ ->
                         Crossfade(
                             targetState = tab,
@@ -174,7 +183,10 @@ fun PhotosApp(viewModel: PhotosViewModel = hiltViewModel()) {
                                         onModeChange = { libraryMode = it },
                                         gridState = libraryGrid,
                                         registry = registry,
-                                        onOpen = { viewer = ViewerRequest(ViewerViewModel.LibrarySource, it.id) },
+                                        onOpen = {
+                                            viewer =
+                                                ViewerRequest(ViewerViewModel.LibrarySource, it.id)
+                                        },
                                         banner = {
                                             if (access.access == MediaAccess.Partial) {
                                                 PartialAccessBanner(onManage = access::request)
@@ -198,16 +210,24 @@ fun PhotosApp(viewModel: PhotosViewModel = hiltViewModel()) {
                                                 AlbumScreen(
                                                     albumId = open,
                                                     registry = registry,
-                                                    onOpen = { viewer = ViewerRequest(open, it.id) },
+                                                    onOpen = {
+                                                        viewer = ViewerRequest(open, it.id)
+                                                    },
                                                     onBack = null,
-                                                    onMissing = { if (albumId == open) albumId = null },
+                                                    onMissing = {
+                                                        if (albumId == open) albumId = null
+                                                    },
                                                     bottomInset = bottomBarsHeight,
                                                 )
                                             }
                                         },
                                         modifier = Modifier.fillMaxSize(),
                                     )
-                                else -> CollectionsScreen(bottomInset = bottomBarsHeight, onOpen = { albumId = it.id })
+                                else ->
+                                    CollectionsScreen(
+                                        bottomInset = bottomBarsHeight,
+                                        onOpen = { albumId = it.id },
+                                    )
                             }
                         }
                     }
@@ -226,7 +246,10 @@ fun PhotosApp(viewModel: PhotosViewModel = hiltViewModel()) {
     }
 }
 
-/** The mode bar above the nav bar, or at its side on a short window, where the height is the photos'. */
+/**
+ * The mode bar above the nav bar, or at its side on a short window, where the height is the
+ * photos'.
+ */
 @Composable
 private fun BottomBars(
     tab: Int,

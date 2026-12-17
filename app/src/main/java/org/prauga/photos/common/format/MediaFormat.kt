@@ -14,25 +14,35 @@ import java.time.format.FormatStyle
 private fun local(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault())
 
 fun formatMonthYear(context: Context, ms: Long): String =
-    DateUtils.formatDateTime(context, ms, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_NO_MONTH_DAY or DateUtils.FORMAT_SHOW_YEAR)
+    DateUtils.formatDateTime(
+        context,
+        ms,
+        DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_NO_MONTH_DAY or DateUtils.FORMAT_SHOW_YEAR,
+    )
 
 fun formatShortMonthYear(context: Context, ms: Long): String =
     DateUtils.formatDateTime(
         context,
         ms,
-        DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_NO_MONTH_DAY or DateUtils.FORMAT_SHOW_YEAR or
+        DateUtils.FORMAT_SHOW_DATE or
+            DateUtils.FORMAT_NO_MONTH_DAY or
+            DateUtils.FORMAT_SHOW_YEAR or
             DateUtils.FORMAT_ABBREV_MONTH,
     )
 
 fun formatYear(ms: Long): String = local(ms).year.toString()
 
-fun formatDayLong(ms: Long): String = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).format(local(ms))
+fun formatDayLong(ms: Long): String =
+    DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).format(local(ms))
 
-fun formatTime(ms: Long): String = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(local(ms))
+fun formatTime(ms: Long): String =
+    DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(local(ms))
 
 fun formatRelativeDay(ms: Long): String =
-    DateUtils.getRelativeTimeSpanString(ms, System.currentTimeMillis(), DateUtils.DAY_IN_MILLIS).toString()
+    DateUtils.getRelativeTimeSpanString(ms, System.currentTimeMillis(), DateUtils.DAY_IN_MILLIS)
+        .toString()
 
 fun formatDuration(ms: Long): String = DateUtils.formatElapsedTime(ms / 1000)
 
-fun formatSize(context: Context, bytes: Long): String = Formatter.formatShortFileSize(context, bytes)
+fun formatSize(context: Context, bytes: Long): String =
+    Formatter.formatShortFileSize(context, bytes)

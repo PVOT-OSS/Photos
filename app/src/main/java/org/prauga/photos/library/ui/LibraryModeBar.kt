@@ -18,23 +18,33 @@ import com.prauga.pvot.designsystem.effects.LocalPvotGlassBackdrop
 import org.prauga.photos.R
 
 @Composable
-fun LibraryModeBar(mode: LibraryMode, onSelect: (LibraryMode) -> Unit, modifier: Modifier = Modifier) {
+fun LibraryModeBar(
+    mode: LibraryMode,
+    onSelect: (LibraryMode) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val modes = LibraryMode.entries
-    val labels =
-        modes.map {
-            when (it) {
-                LibraryMode.Years -> stringResource(R.string.mode_years)
-                LibraryMode.Months -> stringResource(R.string.mode_months)
-                LibraryMode.All -> stringResource(R.string.mode_all)
-            }
+    val labels = modes.map {
+        when (it) {
+            LibraryMode.Years -> stringResource(R.string.mode_years)
+            LibraryMode.Months -> stringResource(R.string.mode_months)
+            LibraryMode.All -> stringResource(R.string.mode_all)
         }
-    Box(modifier.width(280.dp).pvotGlassSurface(backdrop = LocalPvotGlassBackdrop.current, role = null)) {
+    }
+    Box(
+        modifier
+            .width(280.dp)
+            .pvotGlassSurface(backdrop = LocalPvotGlassBackdrop.current, role = null)
+    ) {
         PvotSegmentedControl(
             options = labels,
             selectedIndex = modes.indexOf(mode),
             onSelect = { onSelect(modes[it]) },
             colors =
-                PvotSegmentedControlDefaults.colors(MaterialTheme.colorScheme, trackColor = Color.Transparent),
+                PvotSegmentedControlDefaults.colors(
+                    MaterialTheme.colorScheme,
+                    trackColor = Color.Transparent,
+                ),
         )
     }
 }

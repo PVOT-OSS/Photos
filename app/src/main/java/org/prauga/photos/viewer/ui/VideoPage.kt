@@ -65,11 +65,17 @@ fun VideoPage(item: MediaItem, playing: Boolean, chromeVisible: Boolean, onTap: 
 
     Box(
         Modifier.fillMaxSize()
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onTap),
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onTap,
+            ),
         contentAlignment = Alignment.Center,
     ) {
-        val player = if (active) rememberPlayer(item, onFirstFrame = { firstFrame = true }) else null
-        if (player != null) LaunchedEffect(player, playing) { if (playing) player.play() else player.pause() }
+        val player =
+            if (active) rememberPlayer(item, onFirstFrame = { firstFrame = true }) else null
+        if (player != null)
+            LaunchedEffect(player, playing) { if (playing) player.play() else player.pause() }
         Box(Modifier.aspectRatio(item.aspectRatio)) {
             if (player != null) VideoSurface(player)
             if (!firstFrame) {
@@ -158,15 +164,21 @@ private fun VideoControls(player: ExoPlayer, visible: Boolean) {
                 contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
                     IconButton(onClick = { if (isPlaying) player.pause() else player.play() }) {
                         Icon(
                             painter =
                                 painterResource(
-                                    if (isPlaying) R.drawable.ic_player_pause_filled else R.drawable.ic_player_play_filled
+                                    if (isPlaying) R.drawable.ic_player_pause_filled
+                                    else R.drawable.ic_player_play_filled
                                 ),
                             contentDescription =
-                                stringResource(if (isPlaying) R.string.action_pause else R.string.action_play),
+                                stringResource(
+                                    if (isPlaying) R.string.action_pause else R.string.action_play
+                                ),
                             tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(20.dp),
                         )
@@ -182,7 +194,11 @@ private fun VideoControls(player: ExoPlayer, visible: Boolean) {
                         modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
                     )
                     Text(
-                        text = stringResource(R.string.time_remaining, formatDuration((duration - position).coerceAtLeast(0))),
+                        text =
+                            stringResource(
+                                R.string.time_remaining,
+                                formatDuration((duration - position).coerceAtLeast(0)),
+                            ),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
@@ -193,8 +209,14 @@ private fun VideoControls(player: ExoPlayer, visible: Boolean) {
                         }
                     ) {
                         Icon(
-                            painter = painterResource(if (muted) R.drawable.ic_volume_off else R.drawable.ic_volume),
-                            contentDescription = stringResource(if (muted) R.string.action_unmute else R.string.action_mute),
+                            painter =
+                                painterResource(
+                                    if (muted) R.drawable.ic_volume_off else R.drawable.ic_volume
+                                ),
+                            contentDescription =
+                                stringResource(
+                                    if (muted) R.string.action_unmute else R.string.action_mute
+                                ),
                             tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(20.dp),
                         )

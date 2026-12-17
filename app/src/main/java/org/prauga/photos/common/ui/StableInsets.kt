@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.runtime.Composable
 
-/** The viewer hides the system bars; screens under it pad by these so they don't shift meanwhile. */
+/**
+ * The viewer hides the system bars; screens under it pad by these so they don't shift meanwhile.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 val WindowInsets.Companion.stableStatusBars: WindowInsets
     @Composable get() = statusBarsIgnoringVisibility

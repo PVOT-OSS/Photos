@@ -85,17 +85,25 @@ private fun LibraryContent(
         remember(items) {
             derivedStateOf {
                 val index =
-                    gridState.layoutInfo.visibleItemsInfo.firstOrNull { it.key != FooterKey && it.offset.y >= 0 }?.index
-                        ?: gridState.firstVisibleItemIndex
-                items.getOrNull(index.coerceAtMost(items.lastIndex))?.let { formatMonthYear(context, it.date) }.orEmpty()
+                    gridState.layoutInfo.visibleItemsInfo
+                        .firstOrNull { it.key != FooterKey && it.offset.y >= 0 }
+                        ?.index ?: gridState.firstVisibleItemIndex
+                items
+                    .getOrNull(index.coerceAtMost(items.lastIndex))
+                    ?.let { formatMonthYear(context, it.date) }
+                    .orEmpty()
             }
         }
-    val top = WindowInsets.stableStatusBars.asPaddingValues().calculateTopPadding() + largeTitleClearance()
+    val top =
+        WindowInsets.stableStatusBars.asPaddingValues().calculateTopPadding() +
+            largeTitleClearance()
     val bottom = bottomInset + BottomGap
     val padding = PaddingValues(top = top, bottom = bottom)
     val sections =
         remember(state.months) {
-            state.months.map { PvotFastScrollSection(formatShortMonthYear(context, it.start), it.firstIndex) }
+            state.months.map {
+                PvotFastScrollSection(formatShortMonthYear(context, it.start), it.firstIndex)
+            }
         }
 
     Box(Modifier.fillMaxSize()) {
@@ -116,7 +124,9 @@ private fun LibraryContent(
                             sections = sections,
                             modifier =
                                 Modifier.align(Alignment.TopEnd)
-                                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                                    .windowInsetsPadding(
+                                        WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+                                    )
                                     .padding(padding),
                         )
                     }
@@ -138,7 +148,10 @@ private fun LibraryContent(
                         contentPadding = padding,
                         label = { formatYear(it.start) },
                         onPick = { year ->
-                            val month = state.months.indexOfLast { it.firstIndex < year.firstIndex + year.count }
+                            val month =
+                                state.months.indexOfLast {
+                                    it.firstIndex < year.firstIndex + year.count
+                                }
                             if (month >= 0) months.requestScrollToItem(month)
                             onModeChange(LibraryMode.Months)
                         },

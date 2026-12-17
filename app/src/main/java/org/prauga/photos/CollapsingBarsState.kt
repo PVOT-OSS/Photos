@@ -39,14 +39,19 @@ class CollapsingBarsState internal constructor(private val thresholdPx: Float) {
 
     val connection: NestedScrollConnection =
         object : NestedScrollConnection {
-            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset {
                 // A positive y delta moves the content toward its top edge.
                 val home = if (homeIsTop) 1f else -1f
                 if (consumed.y != 0f) {
                     val step = consumed.y * home
                     if (step.sign != travel.sign) travel = 0f
                     travel += step
-                    if (travel < -thresholdPx) collapsed = true else if (travel > thresholdPx) collapsed = false
+                    if (travel < -thresholdPx) collapsed = true
+                    else if (travel > thresholdPx) collapsed = false
                 } else if (available.y * home > 0f) {
                     expand()
                 }

@@ -20,7 +20,10 @@ import org.prauga.photos.R
 import org.prauga.photos.media.model.MediaItem
 
 @Stable
-class MediaActions(private val context: Context, private val launch: (IntentSenderRequest) -> Unit) {
+class MediaActions(
+    private val context: Context,
+    private val launch: (IntentSenderRequest) -> Unit,
+) {
 
     val canFavorite: Boolean
         get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
@@ -32,21 +35,31 @@ class MediaActions(private val context: Context, private val launch: (IntentSend
                 .putExtra(Intent.EXTRA_STREAM, item.uri.toUri())
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         context.startActivity(
-            Intent.createChooser(send, context.getString(R.string.share_title)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            Intent.createChooser(send, context.getString(R.string.share_title))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         )
     }
 
     fun toggleFavorite(item: MediaItem) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
         val request =
-            MediaStore.createFavoriteRequest(context.contentResolver, listOf(item.uri.toUri()), !item.isFavorite)
+            MediaStore.createFavoriteRequest(
+                context.contentResolver,
+                listOf(item.uri.toUri()),
+                !item.isFavorite,
+            )
         launch(IntentSenderRequest.Builder(request.intentSender).build())
     }
 
     /** Android 10 has no MediaStore trash, so there the file is deleted outright. */
     fun delete(item: MediaItem) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val request = MediaStore.createTrashRequest(context.contentResolver, listOf(item.uri.toUri()), true)
+            val request =
+                MediaStore.createTrashRequest(
+                    context.contentResolver,
+                    listOf(item.uri.toUri()),
+                    true,
+                )
             launch(IntentSenderRequest.Builder(request.intentSender).build())
         } else {
             try {
@@ -61,6 +74,7 @@ class MediaActions(private val context: Context, private val launch: (IntentSend
 @Composable
 fun rememberMediaActions(): MediaActions {
     val context = LocalContext.current
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {}
+    val launcher =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {}
     return remember(context) { MediaActions(context) { launcher.launch(it) } }
 }

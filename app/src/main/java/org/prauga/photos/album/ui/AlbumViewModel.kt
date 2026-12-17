@@ -17,8 +17,9 @@ import org.prauga.photos.media.data.MediaRepository
 import org.prauga.photos.media.model.AlbumLookup
 
 @HiltViewModel(assistedFactory = AlbumViewModel.Factory::class)
-class AlbumViewModel @AssistedInject constructor(@Assisted albumId: String, repository: MediaRepository) :
-    ViewModel() {
+class AlbumViewModel
+@AssistedInject
+constructor(@Assisted albumId: String, repository: MediaRepository) : ViewModel() {
 
     val uiState: StateFlow<AlbumUiState> =
         repository

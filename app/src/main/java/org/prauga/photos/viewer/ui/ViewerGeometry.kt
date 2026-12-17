@@ -15,7 +15,10 @@ internal fun fitRect(aspectRatio: Float, container: Size): Rect {
         } else {
             Size(container.width, container.width / aspectRatio)
         }
-    return Rect(Offset((container.width - size.width) / 2, (container.height - size.height) / 2), size)
+    return Rect(
+        Offset((container.width - size.width) / 2, (container.height - size.height) / 2),
+        size,
+    )
 }
 
 internal fun Rect.scaledAroundCenter(scale: Float, offset: Offset = Offset.Zero): Rect {

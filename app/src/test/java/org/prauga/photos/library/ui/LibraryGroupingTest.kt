@@ -17,7 +17,22 @@ class LibraryGroupingTest {
 
     private fun item(id: Long, at: LocalDateTime, video: Boolean = false): MediaItem {
         val date = at.atZone(zone).toInstant().toEpochMilli()
-        return MediaItem(id, "content://$id", video, "image/jpeg", date, date, 1, 1, 0, 1, "b", "$id", 1, false)
+        return MediaItem(
+            id,
+            "content://$id",
+            video,
+            "image/jpeg",
+            date,
+            date,
+            1,
+            1,
+            0,
+            1,
+            "b",
+            "$id",
+            1,
+            false,
+        )
     }
 
     private val items =
@@ -35,7 +50,10 @@ class LibraryGroupingTest {
         assertEquals(listOf(1, 2, 1), months.map { it.count })
         assertEquals(listOf(0, 1, 3), months.map { it.firstIndex })
         assertEquals(listOf(1L, 3L, 4L), months.map { it.cover.id })
-        assertEquals(LocalDateTime.of(2026, 1, 1, 0, 0).atZone(zone).toInstant().toEpochMilli(), months[1].start)
+        assertEquals(
+            LocalDateTime.of(2026, 1, 1, 0, 0).atZone(zone).toInstant().toEpochMilli(),
+            months[1].start,
+        )
     }
 
     @Test
@@ -51,7 +69,12 @@ class LibraryGroupingTest {
         val withVideo = items + item(5, LocalDateTime.of(2026, 3, 9, 9, 0), video = true)
 
         assertEquals(4L, groupByMonth(withVideo, zone).last().cover.id)
-        assertEquals(6L, groupByMonth(listOf(item(6, LocalDateTime.of(2026, 3, 9, 9, 0), video = true)), zone)[0].cover.id)
+        assertEquals(
+            6L,
+            groupByMonth(listOf(item(6, LocalDateTime.of(2026, 3, 9, 9, 0), video = true)), zone)[0]
+                .cover
+                .id,
+        )
     }
 
     @Test

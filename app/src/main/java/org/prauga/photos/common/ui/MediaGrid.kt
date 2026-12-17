@@ -64,7 +64,10 @@ import org.prauga.photos.R
 import org.prauga.photos.common.format.formatDuration
 import org.prauga.photos.media.model.MediaItem
 
-/** Tile widths a pinch steps through, largest first: about 1, 3, 5 and 9 columns on a phone, more on a tablet. */
+/**
+ * Tile widths a pinch steps through, largest first: about 1, 3, 5 and 9 columns on a phone, more on
+ * a tablet.
+ */
 private val TileSteps = listOf(360.dp, 120.dp, 72.dp, 40.dp)
 private const val DefaultTileStep = 1
 private const val LargeTileStep = 0
@@ -117,7 +120,8 @@ fun MediaGrid(
                             val next =
                                 when {
                                     zoom > PinchInThreshold && step > 0 -> step - 1
-                                    zoom < PinchOutThreshold && step < TileSteps.lastIndex -> step + 1
+                                    zoom < PinchOutThreshold && step < TileSteps.lastIndex ->
+                                        step + 1
                                     else -> step
                                 }
                             if (next != step) {
@@ -149,7 +153,9 @@ fun MediaGrid(
             DisposableEffect(item.id) { onDispose { registry.remove(item.id) } }
         }
         if (footer != null) {
-            item(key = FooterKey, span = { GridItemSpan(maxLineSpan) }, contentType = FooterKey) { footer() }
+            item(key = FooterKey, span = { GridItemSpan(maxLineSpan) }, contentType = FooterKey) {
+                footer()
+            }
         }
     }
 }
@@ -194,7 +200,11 @@ private fun MediaTile(
             fontWeight = FontWeight.SemiBold,
             shadow = Shadow(colorResource(R.color.media_scrim).copy(alpha = 0.6f), blurRadius = 6f),
         )
-    Box(modifier.aspectRatio(1f).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))) {
+    Box(
+        modifier
+            .aspectRatio(1f)
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+    ) {
         AsyncImage(
             model = request,
             contentDescription = item.displayName,
@@ -238,8 +248,10 @@ private fun mediaCountText(items: List<MediaItem>): String {
     val photos = items.size - videos
     val format = NumberFormat.getIntegerInstance()
     val parts = buildList {
-        if (photos > 0) add(pluralStringResource(R.plurals.photo_count, photos, format.format(photos)))
-        if (videos > 0) add(pluralStringResource(R.plurals.video_count, videos, format.format(videos)))
+        if (photos > 0)
+            add(pluralStringResource(R.plurals.photo_count, photos, format.format(photos)))
+        if (videos > 0)
+            add(pluralStringResource(R.plurals.video_count, videos, format.format(videos)))
     }
     return when (parts.size) {
         2 -> stringResource(R.string.count_pair, parts[0], parts[1])
@@ -250,6 +262,9 @@ private fun mediaCountText(items: List<MediaItem>): String {
 /** Whether the grid has scrolled, so its photos are under a header drawn over its top padding. */
 @Composable
 fun LazyGridState.scrolledUnderTop(): Boolean {
-    val scrolled by remember(this) { derivedStateOf { firstVisibleItemIndex > 0 || firstVisibleItemScrollOffset > 0 } }
+    val scrolled by
+        remember(this) {
+            derivedStateOf { firstVisibleItemIndex > 0 || firstVisibleItemScrollOffset > 0 }
+        }
     return scrolled
 }

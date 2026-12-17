@@ -79,7 +79,11 @@ private enum class Phase {
 private val OpenSpring = spring<Float>(dampingRatio = 0.86f, stiffness = 420f)
 private val CloseSpring = spring<Float>(dampingRatio = 0.9f, stiffness = 480f)
 private val SnapBackSpring =
-    spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = 500f, visibilityThreshold = Offset(1f, 1f))
+    spring(
+        dampingRatio = Spring.DampingRatioLowBouncy,
+        stiffness = 500f,
+        visibilityThreshold = Offset(1f, 1f),
+    )
 private const val DismissVelocity = 1800f
 private const val DragShrink = 0.3f
 private const val MaxZoom = 6f
@@ -92,7 +96,9 @@ fun ViewerScreen(
     registry: TileRegistry,
     onClosed: () -> Unit,
     viewModel: ViewerViewModel =
-        hiltViewModel<ViewerViewModel, ViewerViewModel.Factory>(key = "viewer:$source") { it.create(source) },
+        hiltViewModel<ViewerViewModel, ViewerViewModel.Factory>(key = "viewer:$source") {
+            it.create(source)
+        },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     if (!state.loaded) return
@@ -119,7 +125,8 @@ private fun ViewerContent(
     onClosed: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val pager = rememberPagerState(startIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0))) { items.size }
+    val pager =
+        rememberPagerState(startIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0))) { items.size }
     val current = items.getOrNull(pager.currentPage)
     val currentItems by rememberUpdatedState(items)
 
@@ -153,7 +160,8 @@ private fun ViewerContent(
         val density = LocalDensity.current
         val window = rememberPvotWindowLayout()
         val full = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
-        // Where the photo sits: above the hinge in tabletop posture, beside the info panel on a wide window.
+        // Where the photo sits: above the hinge in tabletop posture, beside the info panel on a
+        // wide window.
         val hingeTop = window.hinge?.takeIf { window.tabletop }?.bounds?.top?.toFloat()
         val sideInfo = window.width != PvotWindowWidth.Compact && hingeTop == null
         val sideRoom by
@@ -180,7 +188,8 @@ private fun ViewerContent(
             scope.launch {
                 registry.reveal?.invoke(item)
                 heroItem = item
-                heroFrom = fitRect(item.aspectRatio, container).scaledAroundCenter(dragScale, drag.value)
+                heroFrom =
+                    fitRect(item.aspectRatio, container).scaledAroundCenter(dragScale, drag.value)
                 heroTo = registry.boundsOf(item.id)
                 info = false
                 phase = Phase.Closing
@@ -197,7 +206,9 @@ private fun ViewerContent(
         }
         PredictiveBackHandler(enabled = phase == Phase.Open && !info) { events ->
             try {
-                events.collect { drag.snapTo(Offset(0f, it.progress * container.height * BackDragShare)) }
+                events.collect {
+                    drag.snapTo(Offset(0f, it.progress * container.height * BackDragShare))
+                }
                 close()
             } catch (e: CancellationException) {
                 drag.animateTo(Offset.Zero, SnapBackSpring)
@@ -216,17 +227,26 @@ private fun ViewerContent(
             }
         val background by
             animateColorAsState(
-                if (chrome) MaterialTheme.colorScheme.background else colorResource(R.color.viewer_immersive_background),
+                if (chrome) MaterialTheme.colorScheme.background
+                else colorResource(R.color.viewer_immersive_background),
                 label = "viewerBackground",
             )
         val backdrop = rememberPvotGlassBackdrop()
 
-        // One backdrop element: two elements marked with the same backdrop overwrite each other's recording.
+        // One backdrop element: two elements marked with the same backdrop overwrite each other's
+        // recording.
         Box(Modifier.fillMaxSize().pvotGlassBackdrop(backdrop)) {
-            Box(Modifier.fillMaxSize().graphicsLayer { alpha = backgroundAlpha }.background(background))
+            Box(
+                Modifier.fillMaxSize()
+                    .graphicsLayer { alpha = backgroundAlpha }
+                    .background(background)
+            )
             // Composed while hidden, so the full image loads during the opening animation.
             Box(
-                Modifier.size(with(density) { area.width.toDp() }, with(density) { area.height.toDp() })
+                Modifier.size(
+                        with(density) { area.width.toDp() },
+                        with(density) { area.height.toDp() },
+                    )
                     .graphicsLayer {
                         alpha = if (phase == Phase.Open) 1f else 0f
                         translationX = drag.value.x
@@ -258,7 +278,8 @@ private fun ViewerContent(
             heroItem?.let { item ->
                 val to = heroTo ?: fitRect(item.aspectRatio, container)
                 val from = heroFrom ?: to.scaledAroundCenter(0.85f)
-                val alpha = if (phase == Phase.Closing && heroTo == null) 1f - progress.value else 1f
+                val alpha =
+                    if (phase == Phase.Closing && heroTo == null) 1f - progress.value else 1f
                 HeroImage(item, lerpRect(from, to, progress.value), alpha)
             }
         }
@@ -312,9 +333,17 @@ private fun ViewerPager(
 }
 
 @Composable
-private fun PhotoPage(item: MediaItem, isCurrent: Boolean, onTap: () -> Unit, onZoomedChange: (Boolean) -> Unit) {
+private fun PhotoPage(
+    item: MediaItem,
+    isCurrent: Boolean,
+    onTap: () -> Unit,
+    onZoomedChange: (Boolean) -> Unit,
+) {
     val context = LocalContext.current
-    val state = rememberZoomableImageState(rememberZoomableState(zoomSpec = ZoomSpec(maxZoomFactor = MaxZoom)))
+    val state =
+        rememberZoomableImageState(
+            rememberZoomableState(zoomSpec = ZoomSpec(maxZoomFactor = MaxZoom))
+        )
     val request =
         remember(item.cacheKey) {
             ImageRequest.Builder(context)
@@ -325,7 +354,8 @@ private fun PhotoPage(item: MediaItem, isCurrent: Boolean, onTap: () -> Unit, on
         }
     if (isCurrent) {
         LaunchedEffect(state) {
-            snapshotFlow { (state.zoomableState.zoomFraction ?: 0f) > 0.01f }.collect { onZoomedChange(it) }
+            snapshotFlow { (state.zoomableState.zoomFraction ?: 0f) > 0.01f }
+                .collect { onZoomedChange(it) }
         }
     } else {
         LaunchedEffect(Unit) { state.zoomableState.resetZoom(animationSpec = snap()) }
@@ -360,7 +390,8 @@ private fun ImmersiveSystemBars(immersive: Boolean) {
     DisposableEffect(window, immersive) {
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         if (immersive) {
-            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             controller.hide(WindowInsetsCompat.Type.systemBars())
         } else {
             controller.show(WindowInsetsCompat.Type.systemBars())

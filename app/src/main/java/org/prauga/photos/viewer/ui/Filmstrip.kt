@@ -34,7 +34,12 @@ private val ThumbHeight = 44.dp
 private val ThumbGap = 2.dp
 
 @Composable
-fun Filmstrip(items: List<MediaItem>, currentIndex: Int, onPick: (Int) -> Unit, modifier: Modifier = Modifier) {
+fun Filmstrip(
+    items: List<MediaItem>,
+    currentIndex: Int,
+    onPick: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     val state = rememberLazyListState(currentIndex)
     LaunchedEffect(currentIndex) { state.animateScrollToItem(currentIndex) }
@@ -47,15 +52,22 @@ fun Filmstrip(items: List<MediaItem>, currentIndex: Int, onPick: (Int) -> Unit, 
             modifier = Modifier.fillMaxWidth().height(ThumbHeight),
         ) {
             itemsIndexed(items, key = { _, item -> item.id }) { index, item ->
-                val width by animateDpAsState(if (index == currentIndex) CurrentThumbWidth else ThumbWidth, label = "thumb")
+                val width by
+                    animateDpAsState(
+                        if (index == currentIndex) CurrentThumbWidth else ThumbWidth,
+                        label = "thumb",
+                    )
                 AsyncImage(
                     model = remember(item.cacheKey) { thumbnailRequest(context, item) },
                     contentDescription = item.displayName,
                     contentScale = ContentScale.Crop,
                     modifier =
-                        Modifier.width(width).height(ThumbHeight).clip(RoundedCornerShape(4.dp)).clickable {
-                            onPick(index)
-                        },
+                        Modifier.width(width)
+                            .height(ThumbHeight)
+                            .clip(RoundedCornerShape(4.dp))
+                            .clickable {
+                                onPick(index)
+                            },
                 )
             }
         }

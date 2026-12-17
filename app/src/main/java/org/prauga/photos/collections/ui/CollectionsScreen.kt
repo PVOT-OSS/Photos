@@ -70,7 +70,9 @@ private fun CollectionsContent(
     selectedId: String?,
     onOpen: (Album) -> Unit,
 ) {
-    val top = WindowInsets.stableStatusBars.asPaddingValues().calculateTopPadding() + largeTitleClearance()
+    val top =
+        WindowInsets.stableStatusBars.asPaddingValues().calculateTopPadding() +
+            largeTitleClearance()
     val bottom = bottomInset + 16.dp
 
     Box(Modifier.fillMaxSize()) {
@@ -82,15 +84,25 @@ private fun CollectionsContent(
             modifier = Modifier.fillMaxSize(),
         ) {
             if (state.mediaTypes.isNotEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle(stringResource(R.string.section_media_types)) }
-                items(state.mediaTypes, key = { it.id }) { AlbumCard(it, it.id == selectedId, onOpen) }
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    SectionTitle(stringResource(R.string.section_media_types))
+                }
+                items(state.mediaTypes, key = { it.id }) {
+                    AlbumCard(it, it.id == selectedId, onOpen)
+                }
             }
             if (state.folders.isNotEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle(stringResource(R.string.section_albums)) }
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    SectionTitle(stringResource(R.string.section_albums))
+                }
                 items(state.folders, key = { it.id }) { AlbumCard(it, it.id == selectedId, onOpen) }
             }
         }
-        LargeTitleHeader(title = stringResource(R.string.tab_collections), subtitle = "", overMedia = false)
+        LargeTitleHeader(
+            title = stringResource(R.string.tab_collections),
+            subtitle = "",
+            overMedia = false,
+        )
     }
 }
 
@@ -110,7 +122,10 @@ private fun AlbumCard(album: Album, selected: Boolean, onOpen: (Album) -> Unit) 
     val interaction = remember { MutableInteractionSource() }
     val title = albumTitle(album)
     Column(
-        Modifier.pvotPressScale(interaction).clickable(interactionSource = interaction, indication = null) {
+        Modifier.pvotPressScale(interaction).clickable(
+            interactionSource = interaction,
+            indication = null,
+        ) {
             onOpen(album)
         }
     ) {
@@ -123,7 +138,11 @@ private fun AlbumCard(album: Album, selected: Boolean, onOpen: (Album) -> Unit) 
                     .aspectRatio(1f)
                     .then(
                         if (selected) {
-                            Modifier.border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(CardRadius))
+                            Modifier.border(
+                                    3.dp,
+                                    MaterialTheme.colorScheme.primary,
+                                    RoundedCornerShape(CardRadius),
+                                )
                                 .padding(5.dp)
                         } else {
                             Modifier
@@ -141,7 +160,11 @@ private fun AlbumCard(album: Album, selected: Boolean, onOpen: (Album) -> Unit) 
         )
         Text(
             text =
-                pluralStringResource(R.plurals.item_count, album.count, NumberFormat.getIntegerInstance().format(album.count)),
+                pluralStringResource(
+                    R.plurals.item_count,
+                    album.count,
+                    NumberFormat.getIntegerInstance().format(album.count),
+                ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

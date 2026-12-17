@@ -13,7 +13,9 @@ internal const val VideosAlbumId = "videos"
 internal fun folderAlbums(items: List<MediaItem>): List<Album> =
     items
         .groupBy { it.bucketId }
-        .map { (bucket, list) -> Album("bucket:$bucket", AlbumKind.Folder, list.last().bucketName, list) }
+        .map { (bucket, list) ->
+            Album("bucket:$bucket", AlbumKind.Folder, list.last().bucketName, list)
+        }
         .sortedByDescending { it.cover.date }
 
 internal fun mediaTypeAlbums(items: List<MediaItem>): List<Album> =
@@ -31,6 +33,7 @@ internal fun mediaTypeAlbums(items: List<MediaItem>): List<Album> =
 /** The album with [id] among [items]' media types and folders, or null when none has that id. */
 internal fun albumOf(items: List<MediaItem>, id: String): Album? =
     when (id) {
-        FavoritesAlbumId, VideosAlbumId -> mediaTypeAlbums(items).find { it.id == id }
+        FavoritesAlbumId,
+        VideosAlbumId -> mediaTypeAlbums(items).find { it.id == id }
         else -> folderAlbums(items).find { it.id == id }
     }

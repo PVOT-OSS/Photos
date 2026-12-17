@@ -16,7 +16,9 @@ private const val LargeThumbnailSize = 1080
 
 fun thumbnailKey(item: MediaItem): String = "thumb:${item.cacheKey}"
 
-/** The viewer reuses this request's memory-cache entry as its placeholder, so keep the key stable. */
+/**
+ * The viewer reuses this request's memory-cache entry as its placeholder, so keep the key stable.
+ */
 fun thumbnailRequest(context: Context, item: MediaItem, large: Boolean = false): ImageRequest =
     ImageRequest.Builder(context)
         .data(item.uri)

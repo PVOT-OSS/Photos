@@ -68,9 +68,13 @@ fun MediaGroupList(
             ),
         verticalArrangement = Arrangement.spacedBy(14.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
-        modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+        modifier =
+            Modifier.fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
     ) {
-        items(groups, key = { it.start }) { group -> GroupCard(group, label(group)) { onPick(group) } }
+        items(groups, key = { it.start }) { group ->
+            GroupCard(group, label(group)) { onPick(group) }
+        }
     }
 }
 
@@ -96,7 +100,12 @@ private fun GroupCard(group: MediaGroup, title: String, onClick: () -> Unit) {
         Column(
             Modifier.align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .background(Brush.verticalGradient(0f to scrim.copy(alpha = 0f), 1f to scrim.copy(alpha = 0.55f)))
+                .background(
+                    Brush.verticalGradient(
+                        0f to scrim.copy(alpha = 0f),
+                        1f to scrim.copy(alpha = 0.55f),
+                    )
+                )
                 .padding(start = 18.dp, end = 18.dp, top = 28.dp, bottom = 14.dp)
         ) {
             Text(

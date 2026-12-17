@@ -21,7 +21,8 @@ import kotlinx.coroutines.SupervisorJob
 object AppModule {
 
     @Provides
-    fun contentResolver(@ApplicationContext context: Context): ContentResolver = context.contentResolver
+    fun contentResolver(@ApplicationContext context: Context): ContentResolver =
+        context.contentResolver
 
     @Provides @IoDispatcher fun ioDispatcher(): CoroutineDispatcher = Dispatchers.IO
 

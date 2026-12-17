@@ -23,7 +23,9 @@ constructor(
     suspend fun read(uri: String): CaptureDetails? =
         withContext(io) {
             try {
-                resolver.openInputStream(uri.toUri())?.use { stream -> ExifInterface(stream).details() }
+                resolver.openInputStream(uri.toUri())?.use { stream ->
+                    ExifInterface(stream).details()
+                }
             } catch (e: IOException) {
                 Timber.w(e, "Could not read EXIF")
                 null
@@ -36,12 +38,16 @@ constructor(
     private fun ExifInterface.details(): CaptureDetails =
         CaptureDetails(
             camera =
-                listOfNotNull(getAttribute(ExifInterface.TAG_MAKE), getAttribute(ExifInterface.TAG_MODEL))
+                listOfNotNull(
+                        getAttribute(ExifInterface.TAG_MAKE),
+                        getAttribute(ExifInterface.TAG_MODEL),
+                    )
                     .joinToString(" ")
                     .ifBlank { null },
             aperture = getAttribute(ExifInterface.TAG_F_NUMBER),
             exposureSeconds = getAttribute(ExifInterface.TAG_EXPOSURE_TIME)?.toDoubleOrNull(),
             iso = getAttribute(ExifInterface.TAG_PHOTOGRAPHIC_SENSITIVITY),
-            focalLengthMm = getAttributeDouble(ExifInterface.TAG_FOCAL_LENGTH, 0.0).takeIf { it > 0 },
+            focalLengthMm =
+                getAttributeDouble(ExifInterface.TAG_FOCAL_LENGTH, 0.0).takeIf { it > 0 },
         )
 }

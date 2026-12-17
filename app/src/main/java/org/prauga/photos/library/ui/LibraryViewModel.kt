@@ -20,13 +20,19 @@ import org.prauga.photos.media.data.MediaRepository
 @HiltViewModel
 class LibraryViewModel
 @Inject
-constructor(repository: MediaRepository, @DefaultDispatcher dispatcher: CoroutineDispatcher) : ViewModel() {
+constructor(repository: MediaRepository, @DefaultDispatcher dispatcher: CoroutineDispatcher) :
+    ViewModel() {
     val uiState: StateFlow<LibraryUiState> =
         repository.media
             .map { media ->
                 val items = media.orEmpty()
                 val zone = ZoneId.systemDefault()
-                LibraryUiState(items, groupByMonth(items, zone), groupByYear(items, zone), loaded = media != null)
+                LibraryUiState(
+                    items,
+                    groupByMonth(items, zone),
+                    groupByYear(items, zone),
+                    loaded = media != null,
+                )
             }
             .flowOn(dispatcher)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryUiState())

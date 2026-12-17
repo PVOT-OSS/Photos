@@ -10,7 +10,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import org.prauga.photos.media.model.MediaItem
 
-/** Bounds are a plain map, not state: state here would recompose the grid on every scrolled frame. */
+/**
+ * Bounds are a plain map, not state: state here would recompose the grid on every scrolled frame.
+ */
 @Stable
 class TileRegistry {
     private val bounds = HashMap<Long, Rect>()

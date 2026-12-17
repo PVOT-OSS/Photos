@@ -7,4 +7,7 @@ import androidx.compose.runtime.Immutable
 import org.prauga.photos.media.model.Album
 
 @Immutable
-data class CollectionsUiState(val mediaTypes: List<Album> = emptyList(), val folders: List<Album> = emptyList())
+data class CollectionsUiState(
+    val mediaTypes: List<Album> = emptyList(),
+    val folders: List<Album> = emptyList(),
+)

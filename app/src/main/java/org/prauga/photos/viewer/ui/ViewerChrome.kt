@@ -86,7 +86,9 @@ fun ViewerChrome(
             Box(
                 Modifier.fillMaxWidth()
                     .padding(end = placement.photoEndInset)
-                    .windowInsetsPadding(safe.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                    .windowInsetsPadding(
+                        safe.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                    )
                     .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
                 PvotGlassIconButton(onClick = onBack, backdrop = backdrop) {
@@ -105,7 +107,10 @@ fun ViewerChrome(
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
                                 text = formatRelativeDay(item.date),
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                style =
+                                    MaterialTheme.typography.titleSmall.copy(
+                                        fontWeight = FontWeight.SemiBold
+                                    ),
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                             Text(
@@ -136,12 +141,15 @@ fun ViewerChrome(
 
         // In tabletop posture the controls fill the flat half below the hinge, centred in it.
         val controlsArea =
-            placement.controlsTop?.let { top -> Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(top = top) }
-                ?: Modifier.align(Alignment.BottomCenter)
+            placement.controlsTop?.let { top ->
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(top = top)
+            } ?: Modifier.align(Alignment.BottomCenter)
         Column(
             controlsArea
                 .padding(end = placement.photoEndInset)
-                .windowInsetsPadding(safe.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                .windowInsetsPadding(
+                    safe.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+                )
                 .padding(vertical = 16.dp)
                 .then(if (placement.controlsTop != null) Modifier.fillMaxSize() else Modifier),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -158,13 +166,18 @@ fun ViewerChrome(
                             item,
                             details,
                             backdrop,
-                            Modifier.padding(horizontal = 16.dp).widthIn(max = PvotAdaptiveDefaults.ContentMaxWidth),
+                            Modifier.padding(horizontal = 16.dp)
+                                .widthIn(max = PvotAdaptiveDefaults.ContentMaxWidth),
                         )
                     }
                 }
             }
             AnimatedVisibility(
-                visible = visible && placement.filmstrip && !(infoVisible && !placement.sideInfo) && items.size > 1,
+                visible =
+                    visible &&
+                        placement.filmstrip &&
+                        !(infoVisible && !placement.sideInfo) &&
+                        items.size > 1,
                 enter = fadeIn(),
                 exit = fadeOut(),
             ) {
@@ -197,14 +210,27 @@ data class ChromePlacement(
 )
 
 @Composable
-private fun ActionBar(item: MediaItem, backdrop: PvotGlassBackdrop, actions: MediaActions, onInfo: () -> Unit) {
-    PvotGlassSurface(backdrop = backdrop, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun ActionBar(
+    item: MediaItem,
+    backdrop: PvotGlassBackdrop,
+    actions: MediaActions,
+    onInfo: () -> Unit,
+) {
+    PvotGlassSurface(
+        backdrop = backdrop,
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             ActionIcon(R.drawable.ic_share_2, R.string.action_share) { actions.share(item) }
             if (actions.canFavorite) {
                 ActionIcon(
                     icon = if (item.isFavorite) R.drawable.ic_heart_filled else R.drawable.ic_heart,
-                    label = if (item.isFavorite) R.string.action_unfavorite else R.string.action_favorite,
+                    label =
+                        if (item.isFavorite) R.string.action_unfavorite
+                        else R.string.action_favorite,
                     tint = if (item.isFavorite) MaterialTheme.colorScheme.error else null,
                 ) {
                     actions.toggleFavorite(item)
@@ -217,7 +243,12 @@ private fun ActionBar(item: MediaItem, backdrop: PvotGlassBackdrop, actions: Med
 }
 
 @Composable
-private fun ActionIcon(@DrawableRes icon: Int, @StringRes label: Int, tint: Color? = null, onClick: () -> Unit) {
+private fun ActionIcon(
+    @DrawableRes icon: Int,
+    @StringRes label: Int,
+    tint: Color? = null,
+    onClick: () -> Unit,
+) {
     IconButton(onClick = onClick) {
         Icon(
             painter = painterResource(icon),
@@ -229,13 +260,20 @@ private fun ActionIcon(@DrawableRes icon: Int, @StringRes label: Int, tint: Colo
 }
 
 @Composable
-private fun InfoPanel(item: MediaItem, details: CaptureDetails?, backdrop: PvotGlassBackdrop, modifier: Modifier) {
+private fun InfoPanel(
+    item: MediaItem,
+    details: CaptureDetails?,
+    backdrop: PvotGlassBackdrop,
+    modifier: Modifier,
+) {
     val context = LocalContext.current
     val separator = stringResource(R.string.detail_separator)
     val fileLine =
         listOfNotNull(
                 item.bucketName.takeIf { it.isNotEmpty() },
-                if (item.width > 0) stringResource(R.string.detail_dimensions, item.width, item.height) else null,
+                if (item.width > 0)
+                    stringResource(R.string.detail_dimensions, item.width, item.height)
+                else null,
                 formatSize(context, item.size),
             )
             .joinToString(separator)
@@ -261,7 +299,12 @@ private fun InfoPanel(item: MediaItem, details: CaptureDetails?, backdrop: PvotG
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = stringResource(R.string.detail_date_time, formatDayLong(item.date), formatTime(item.date)),
+                text =
+                    stringResource(
+                        R.string.detail_date_time,
+                        formatDayLong(item.date),
+                        formatTime(item.date),
+                    ),
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -281,5 +324,9 @@ private fun InfoPanel(item: MediaItem, details: CaptureDetails?, backdrop: PvotG
 
 @Composable
 private fun DetailLine(text: String) {
-    Text(text = text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }

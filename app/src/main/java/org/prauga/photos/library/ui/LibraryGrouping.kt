@@ -15,7 +15,10 @@ internal fun groupByMonth(items: List<MediaItem>, zone: ZoneId): List<MediaGroup
 internal fun groupByYear(items: List<MediaItem>, zone: ZoneId): List<MediaGroup> =
     group(items, zone) { it.withDayOfYear(1).truncatedTo(ChronoUnit.DAYS) }
 
-/** [items] must be oldest first; a group's cover is its newest photo, or newest video if it has no photo. */
+/**
+ * [items] must be oldest first; a group's cover is its newest photo, or newest video if it has no
+ * photo.
+ */
 private fun group(
     items: List<MediaItem>,
     zone: ZoneId,

@@ -48,7 +48,9 @@ fun LargeTitleHeader(
         } else {
             Brush.verticalGradient(0.7f to background, 1f to background.copy(alpha = 0f))
         }
-    val color = if (overMedia) colorResource(R.color.media_overlay_content) else MaterialTheme.colorScheme.onSurface
+    val color =
+        if (overMedia) colorResource(R.color.media_overlay_content)
+        else MaterialTheme.colorScheme.onSurface
     val short = rememberPvotWindowLayout().height == PvotWindowHeight.Compact
     // The status bar spans the window: a header in one of two panes leaves its icons alone.
     StatusBarOverMedia(overMedia && tintStatusBar)
@@ -58,27 +60,43 @@ fun LargeTitleHeader(
             .fillMaxWidth()
             .background(fade)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-            .then(if (belowStatusBar) Modifier else Modifier.windowInsetsPadding(WindowInsets.stableStatusBars))
-            .padding(start = 20.dp, end = 20.dp, top = 8.dp + topInset, bottom = if (short) 16.dp else 28.dp)
+            .then(
+                if (belowStatusBar) Modifier
+                else Modifier.windowInsetsPadding(WindowInsets.stableStatusBars)
+            )
+            .padding(
+                start = 20.dp,
+                end = 20.dp,
+                top = 8.dp + topInset,
+                bottom = if (short) 16.dp else 28.dp,
+            )
     ) {
         Text(
             text = title,
             style =
-                (if (short) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineLarge)
+                (if (short) MaterialTheme.typography.headlineSmall
+                    else MaterialTheme.typography.headlineLarge)
                     .copy(fontWeight = FontWeight.Bold, shadow = shadow),
             color = color,
         )
         if (subtitle.isNotEmpty()) {
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold, shadow = shadow),
+                style =
+                    MaterialTheme.typography.titleSmall.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        shadow = shadow,
+                    ),
                 color = color.copy(alpha = 0.85f),
             )
         }
     }
 }
 
-/** Room below the status bar for a [LargeTitleHeader]: less on a short window, where its title is smaller. */
+/**
+ * Room below the status bar for a [LargeTitleHeader]: less on a short window, where its title is
+ * smaller.
+ */
 @Composable
 fun largeTitleClearance(): Dp =
     if (rememberPvotWindowLayout().height == PvotWindowHeight.Compact) 48.dp else 72.dp

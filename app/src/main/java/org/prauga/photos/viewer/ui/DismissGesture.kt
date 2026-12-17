@@ -23,37 +23,39 @@ internal fun Modifier.dismissGesture(
     enabled: () -> Boolean,
     onDrag: (Offset) -> Unit,
     onRelease: (offset: Offset, velocity: Offset) -> Unit,
-): Modifier = pointerInput(Unit) {
-    val slop = viewConfiguration.touchSlop
-    awaitEachGesture {
-        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-        if (!enabled()) return@awaitEachGesture
-        val tracker = VelocityTracker()
-        tracker.addPosition(down.uptimeMillis, down.position)
-        var dragging = false
-        var offset = Offset.Zero
-        while (true) {
-            val event = awaitPointerEvent(PointerEventPass.Initial)
-            if (!dragging && event.changes.count { it.pressed } > 1) return@awaitEachGesture
-            val change = event.changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
-            if (!change.pressed) {
-                if (dragging) {
-                    val velocity = tracker.calculateVelocity()
-                    onRelease(offset, Offset(velocity.x, velocity.y))
+): Modifier =
+    pointerInput(Unit) {
+        val slop = viewConfiguration.touchSlop
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            if (!enabled()) return@awaitEachGesture
+            val tracker = VelocityTracker()
+            tracker.addPosition(down.uptimeMillis, down.position)
+            var dragging = false
+            var offset = Offset.Zero
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                if (!dragging && event.changes.count { it.pressed } > 1) return@awaitEachGesture
+                val change =
+                    event.changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
+                if (!change.pressed) {
+                    if (dragging) {
+                        val velocity = tracker.calculateVelocity()
+                        onRelease(offset, Offset(velocity.x, velocity.y))
+                    }
+                    return@awaitEachGesture
                 }
-                return@awaitEachGesture
-            }
-            tracker.addPosition(change.uptimeMillis, change.position)
-            val total = change.position - down.position
-            if (!dragging && total.getDistance() > slop) {
-                if (total.y > 0 && abs(total.y) > abs(total.x) * VerticalBias) dragging = true
-                else return@awaitEachGesture
-            }
-            if (dragging) {
-                change.consume()
-                offset = Offset(total.x * SidewaysDamping, total.y)
-                onDrag(offset)
+                tracker.addPosition(change.uptimeMillis, change.position)
+                val total = change.position - down.position
+                if (!dragging && total.getDistance() > slop) {
+                    if (total.y > 0 && abs(total.y) > abs(total.x) * VerticalBias) dragging = true
+                    else return@awaitEachGesture
+                }
+                if (dragging) {
+                    change.consume()
+                    offset = Offset(total.x * SidewaysDamping, total.y)
+                    onDrag(offset)
+                }
             }
         }
     }
-}

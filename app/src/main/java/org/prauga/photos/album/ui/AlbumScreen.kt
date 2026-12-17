@@ -62,7 +62,9 @@ fun AlbumScreen(
     onMissing: () -> Unit,
     bottomInset: Dp = 0.dp,
     viewModel: AlbumViewModel =
-        hiltViewModel<AlbumViewModel, AlbumViewModel.Factory>(key = "album:$albumId") { it.create(albumId) },
+        hiltViewModel<AlbumViewModel, AlbumViewModel.Factory>(key = "album:$albumId") {
+            it.create(albumId)
+        },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(state.missing) { if (state.missing) onMissing() }
@@ -81,16 +83,24 @@ private fun AlbumContent(
     val gridState = remember(album.id) { LazyGridState(firstVisibleItemIndex = album.items.size) }
     val backdrop = rememberPvotGlassBackdrop()
     val backRoom = if (onBack != null) 52.dp else 0.dp
-    // In a pane the status bar spans both panes in one colour of icons: keep photos out from under it.
+    // In a pane the status bar spans both panes in one colour of icons: keep photos out from under
+    // it.
     val inPane = onBack == null
     val overMedia = gridState.scrolledUnderTop()
     val statusBar = WindowInsets.stableStatusBars.asPaddingValues().calculateTopPadding()
     val top = (if (inPane) 0.dp else statusBar) + largeTitleClearance() + backRoom
     val bottom =
-        maxOf(bottomInset, WindowInsets.stableNavigationBars.asPaddingValues().calculateBottomPadding()) + 24.dp
+        maxOf(
+            bottomInset,
+            WindowInsets.stableNavigationBars.asPaddingValues().calculateBottomPadding(),
+        ) + 24.dp
     val sides = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
     Box(Modifier.fillMaxSize().padding(top = if (inPane) statusBar else 0.dp).clipToBounds()) {
-        Box(Modifier.fillMaxSize().pvotGlassBackdrop(backdrop).background(MaterialTheme.colorScheme.background)) {
+        Box(
+            Modifier.fillMaxSize()
+                .pvotGlassBackdrop(backdrop)
+                .background(MaterialTheme.colorScheme.background)
+        ) {
             MediaGrid(
                 items = album.items,
                 state = gridState,
@@ -114,7 +124,8 @@ private fun AlbumContent(
                 onClick = onBack,
                 backdrop = backdrop,
                 contentColor =
-                    if (overMedia) colorResource(R.color.media_overlay_content) else MaterialTheme.colorScheme.onSurface,
+                    if (overMedia) colorResource(R.color.media_overlay_content)
+                    else MaterialTheme.colorScheme.onSurface,
                 modifier =
                     Modifier.windowInsetsPadding(WindowInsets.stableStatusBars)
                         .windowInsetsPadding(sides)

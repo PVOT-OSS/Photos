@@ -45,10 +45,14 @@ constructor(
             .stateIn(scope, SharingStarted.WhileSubscribed(StopTimeoutMs), null)
 
     val folders: StateFlow<List<Album>> =
-        media.map { folderAlbums(it.orEmpty()) }.stateIn(scope, SharingStarted.WhileSubscribed(StopTimeoutMs), emptyList())
+        media
+            .map { folderAlbums(it.orEmpty()) }
+            .stateIn(scope, SharingStarted.WhileSubscribed(StopTimeoutMs), emptyList())
 
     val mediaTypes: StateFlow<List<Album>> =
-        media.map { mediaTypeAlbums(it.orEmpty()) }.stateIn(scope, SharingStarted.WhileSubscribed(StopTimeoutMs), emptyList())
+        media
+            .map { mediaTypeAlbums(it.orEmpty()) }
+            .stateIn(scope, SharingStarted.WhileSubscribed(StopTimeoutMs), emptyList())
 
     fun setCanRead(value: Boolean) {
         canRead.value = value
@@ -65,11 +69,14 @@ constructor(
             }
             .distinctUntilChanged()
 
-    suspend fun captureDetails(item: MediaItem): CaptureDetails? = if (item.isVideo) null else exif.read(item.uri)
+    suspend fun captureDetails(item: MediaItem): CaptureDetails? =
+        if (item.isVideo) null else exif.read(item.uri)
 
     @OptIn(FlowPreview::class)
     private fun library(): Flow<List<MediaItem>> =
-        merge(flowOf(Unit), source.changes().debounce(ChangeDebounceMs)).conflate().map { source.query() }
+        merge(flowOf(Unit), source.changes().debounce(ChangeDebounceMs)).conflate().map {
+            source.query()
+        }
 
     private companion object {
         const val StopTimeoutMs = 5_000L

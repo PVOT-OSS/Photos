@@ -53,24 +53,23 @@ constructor(
             }
         }
 
-    private fun projection(): Array<String> =
-        buildList {
-                add(FileColumns._ID)
-                add(FileColumns.MEDIA_TYPE)
-                add(FileColumns.MIME_TYPE)
-                add(FileColumns.DATE_TAKEN)
-                add(FileColumns.DATE_MODIFIED)
-                add(FileColumns.WIDTH)
-                add(FileColumns.HEIGHT)
-                add(FileColumns.ORIENTATION)
-                add(FileColumns.DURATION)
-                add(FileColumns.BUCKET_ID)
-                add(FileColumns.BUCKET_DISPLAY_NAME)
-                add(FileColumns.DISPLAY_NAME)
-                add(FileColumns.SIZE)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) add(FileColumns.IS_FAVORITE)
-            }
-            .toTypedArray()
+    private fun projection(): Array<String> = buildList {
+        add(FileColumns._ID)
+        add(FileColumns.MEDIA_TYPE)
+        add(FileColumns.MIME_TYPE)
+        add(FileColumns.DATE_TAKEN)
+        add(FileColumns.DATE_MODIFIED)
+        add(FileColumns.WIDTH)
+        add(FileColumns.HEIGHT)
+        add(FileColumns.ORIENTATION)
+        add(FileColumns.DURATION)
+        add(FileColumns.BUCKET_ID)
+        add(FileColumns.BUCKET_DISPLAY_NAME)
+        add(FileColumns.DISPLAY_NAME)
+        add(FileColumns.SIZE)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) add(FileColumns.IS_FAVORITE)
+    }
+        .toTypedArray()
 
     private fun read(c: Cursor): List<MediaItem> {
         val id = c.getColumnIndexOrThrow(FileColumns._ID)
