@@ -3,26 +3,29 @@
 
 package org.prauga.photos.viewer.ui
 
-import android.app.RecoverableSecurityException
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
+import kotlinx.coroutines.flow.Flow
 import org.prauga.photos.R
 import org.prauga.photos.media.model.MediaItem
 
 @Stable
 class MediaActions(
     private val context: Context,
-    private val launch: (IntentSenderRequest) -> Unit,
+    private val onFavorite: (MediaItem) -> Unit,
+    private val onDelete: (MediaItem) -> Unit,
 ) {
 
     val canFavorite: Boolean
@@ -40,41 +43,35 @@ class MediaActions(
         )
     }
 
-    fun toggleFavorite(item: MediaItem) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
-        val request =
-            MediaStore.createFavoriteRequest(
-                context.contentResolver,
-                listOf(item.uri.toUri()),
-                !item.isFavorite,
-            )
-        launch(IntentSenderRequest.Builder(request.intentSender).build())
-    }
+    fun toggleFavorite(item: MediaItem) = onFavorite(item)
 
-    /** Android 10 has no MediaStore trash, so there the file is deleted outright. */
-    fun delete(item: MediaItem) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val request =
-                MediaStore.createTrashRequest(
-                    context.contentResolver,
-                    listOf(item.uri.toUri()),
-                    true,
-                )
-            launch(IntentSenderRequest.Builder(request.intentSender).build())
-        } else {
-            try {
-                context.contentResolver.delete(item.uri.toUri(), null, null)
-            } catch (e: RecoverableSecurityException) {
-                launch(IntentSenderRequest.Builder(e.userAction.actionIntent.intentSender).build())
-            }
-        }
-    }
+    fun delete(item: MediaItem) = onDelete(item)
 }
 
 @Composable
-fun rememberMediaActions(): MediaActions {
+fun rememberMediaActions(
+    onFavorite: (MediaItem) -> Unit,
+    onDelete: (MediaItem) -> Unit,
+): MediaActions {
     val context = LocalContext.current
+    val currentOnFavorite by rememberUpdatedState(onFavorite)
+    val currentOnDelete by rememberUpdatedState(onDelete)
+    return remember(context) {
+        MediaActions(context, { currentOnFavorite(it) }, { currentOnDelete(it) })
+    }
+}
+
+/** Shows each system confirmation [effects] asks for. */
+@Composable
+fun ConfirmationLauncher(effects: Flow<ViewerEffect>) {
     val launcher =
         rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {}
-    return remember(context) { MediaActions(context) { launcher.launch(it) } }
+    LaunchedEffect(effects) {
+        effects.collect { effect ->
+            when (effect) {
+                is ViewerEffect.Confirm ->
+                    launcher.launch(IntentSenderRequest.Builder(effect.request).build())
+            }
+        }
+    }
 }

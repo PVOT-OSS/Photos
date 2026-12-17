@@ -3,6 +3,7 @@
 
 package org.prauga.photos.media.data
 
+import android.content.IntentSender
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -75,6 +76,11 @@ constructor(
                 }
             }
             .distinctUntilChanged()
+
+    suspend fun favoriteRequest(item: MediaItem): IntentSender? =
+        source.favoriteRequest(item.uri, !item.isFavorite)
+
+    suspend fun deleteRequest(item: MediaItem): IntentSender? = source.deleteRequest(item.uri)
 
     suspend fun captureDetails(item: MediaItem): CaptureDetails? =
         if (item.isVideo) null else exif.read(item.uri)

@@ -3,8 +3,10 @@
 
 package org.prauga.photos.media.data
 
+import android.app.RecoverableSecurityException
 import android.content.ContentResolver
 import android.content.ContentUris
+import android.content.IntentSender
 import android.database.ContentObserver
 import android.database.Cursor
 import android.net.Uri
@@ -13,6 +15,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
 import android.provider.MediaStore.Files.FileColumns
+import androidx.core.net.toUri
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.channels.awaitClose
@@ -49,6 +52,30 @@ constructor(
             } catch (e: SecurityException) {
                 Timber.w(e, "Media permission revoked while querying MediaStore")
                 emptyList()
+            }
+        }
+
+    override suspend fun favoriteRequest(uri: String, favorite: Boolean): IntentSender? =
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            null
+        } else {
+            withContext(io) {
+                MediaStore.createFavoriteRequest(resolver, listOf(uri.toUri()), favorite)
+                    .intentSender
+            }
+        }
+
+    override suspend fun deleteRequest(uri: String): IntentSender? =
+        withContext(io) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                MediaStore.createTrashRequest(resolver, listOf(uri.toUri()), true).intentSender
+            } else {
+                try {
+                    resolver.delete(uri.toUri(), null, null)
+                    null
+                } catch (e: RecoverableSecurityException) {
+                    e.userAction.actionIntent.intentSender
+                }
             }
         }
 

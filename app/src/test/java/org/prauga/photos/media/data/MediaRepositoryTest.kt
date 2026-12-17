@@ -3,6 +3,7 @@
 
 package org.prauga.photos.media.data
 
+import android.content.IntentSender
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -30,6 +31,10 @@ class MediaRepositoryTest {
             queries++
             return items
         }
+
+        override suspend fun favoriteRequest(uri: String, favorite: Boolean): IntentSender? = null
+
+        override suspend fun deleteRequest(uri: String): IntentSender? = null
     }
 
     private object NoDetails : CaptureDetailsSource {

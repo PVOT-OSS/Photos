@@ -3,6 +3,7 @@
 
 package org.prauga.photos.viewer.ui
 
+import android.content.IntentSender
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.assisted.Assisted
@@ -13,10 +14,13 @@ import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -53,6 +57,13 @@ constructor(@Assisted source: String, private val repository: MediaRepository) :
             }
             .stateIn(viewModelScope, WhileUiSubscribed, ViewerUiState())
 
+    private val effectChannel = Channel<ViewerEffect>(Channel.BUFFERED)
+    val effects: Flow<ViewerEffect> = effectChannel.receiveAsFlow()
+
+    private suspend fun confirm(request: IntentSender?) {
+        if (request != null) effectChannel.send(ViewerEffect.Confirm(request))
+    }
+
     fun onEvent(event: ViewerEvent) {
         when (event) {
             is ViewerEvent.DetailsRequested -> {
@@ -62,6 +73,10 @@ constructor(@Assisted source: String, private val repository: MediaRepository) :
                     details.update { it.put(event.item.id, read) }
                 }
             }
+            is ViewerEvent.FavoriteToggled ->
+                viewModelScope.launch { confirm(repository.favoriteRequest(event.item)) }
+            is ViewerEvent.DeleteRequested ->
+                viewModelScope.launch { confirm(repository.deleteRequest(event.item)) }
         }
     }
 

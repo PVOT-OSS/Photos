@@ -83,6 +83,7 @@ fun ViewerScreen(
         },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    ConfirmationLauncher(viewModel.effects)
     if (!state.loaded) return
     val start = remember { state.items.indexOfFirst { it.id == startId }.coerceAtLeast(0) }
     ViewerContent(
@@ -90,7 +91,11 @@ fun ViewerScreen(
         startIndex = start,
         details = state.details,
         registry = registry,
-        actions = rememberMediaActions(),
+        actions =
+            rememberMediaActions(
+                onFavorite = { viewModel.onEvent(ViewerEvent.FavoriteToggled(it)) },
+                onDelete = { viewModel.onEvent(ViewerEvent.DeleteRequested(it)) },
+            ),
         onDetails = { viewModel.onEvent(ViewerEvent.DetailsRequested(it)) },
         onClose = onClose,
     )

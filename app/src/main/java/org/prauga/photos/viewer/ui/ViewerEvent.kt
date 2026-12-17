@@ -7,4 +7,8 @@ import org.prauga.photos.media.model.MediaItem
 
 sealed interface ViewerEvent {
     data class DetailsRequested(val item: MediaItem) : ViewerEvent
+
+    data class FavoriteToggled(val item: MediaItem) : ViewerEvent
+
+    data class DeleteRequested(val item: MediaItem) : ViewerEvent
 }
