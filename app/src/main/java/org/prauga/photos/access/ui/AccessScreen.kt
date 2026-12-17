@@ -26,9 +26,10 @@ import com.prauga.pvot.designsystem.components.PvotGlassSurface
 import org.prauga.photos.R
 
 @Composable
-fun AccessScreen(onAllow: () -> Unit) {
+fun AccessScreen(onAllow: () -> Unit, modifier: Modifier = Modifier) {
     Box(
-        Modifier.fillMaxSize()
+        modifier
+            .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .safeDrawingPadding()
             .padding(24.dp),

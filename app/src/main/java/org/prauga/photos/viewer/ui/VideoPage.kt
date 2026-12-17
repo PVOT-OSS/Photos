@@ -57,14 +57,21 @@ import org.prauga.photos.media.model.MediaItem
 private const val POSITION_POLL_MS = 100L
 
 @Composable
-fun VideoPage(item: MediaItem, playing: Boolean, chromeVisible: Boolean, onTap: () -> Unit) {
+fun VideoPage(
+    item: MediaItem,
+    playing: Boolean,
+    chromeVisible: Boolean,
+    onTap: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     var active by remember { mutableStateOf(false) }
     var firstFrame by remember { mutableStateOf(false) }
     LaunchedEffect(playing) { if (playing) active = true }
 
     Box(
-        Modifier.fillMaxSize()
+        modifier
+            .fillMaxSize()
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,

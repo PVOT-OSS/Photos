@@ -56,6 +56,7 @@ fun MediaGroupList(
     contentPadding: PaddingValues,
     label: (MediaGroup) -> String,
     onPick: (MediaGroup) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(CardMinWidth),
@@ -70,7 +71,8 @@ fun MediaGroupList(
         verticalArrangement = Arrangement.spacedBy(14.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         modifier =
-            Modifier.fillMaxSize()
+            modifier
+                .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
     ) {
         items(groups, key = { it.start }) { group ->

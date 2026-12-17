@@ -143,8 +143,8 @@ private fun AlbumContent(
 
 /** The pane beside Collections before an album is picked. */
 @Composable
-fun AlbumPlaceholder() {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+fun AlbumPlaceholder(modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Text(
             text = stringResource(R.string.album_pick),
             style = MaterialTheme.typography.titleMedium,

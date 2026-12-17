@@ -76,10 +76,11 @@ fun ViewerChrome(
     actions: MediaActions,
     onBack: () -> Unit,
     onInfo: () -> Unit,
+    modifier: Modifier = Modifier,
     placement: ChromePlacement = ChromePlacement(),
 ) {
     val safe = WindowInsets.safeDrawing
-    Box(Modifier.fillMaxSize()) {
+    Box(modifier.fillMaxSize()) {
         AnimatedVisibility(
             visible = visible,
             enter = fadeIn() + slideInVertically { -it / CHROME_SLIDE_DIVISOR },
@@ -138,7 +139,7 @@ fun ViewerChrome(
                         .padding(end = 16.dp)
                         .width(SideInfoWidth),
             ) {
-                if (item != null) InfoPanel(item, details, backdrop, Modifier)
+                if (item != null) InfoPanel(item, details, backdrop)
             }
         }
 
@@ -267,7 +268,7 @@ private fun InfoPanel(
     item: MediaItem,
     details: CaptureDetails?,
     backdrop: PvotGlassBackdrop,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val separator = stringResource(R.string.detail_separator)

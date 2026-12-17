@@ -97,7 +97,7 @@ fun ViewerScreen(
     source: String,
     startId: Long,
     registry: TileRegistry,
-    onClosed: () -> Unit,
+    onClose: () -> Unit,
     viewModel: ViewerViewModel =
         hiltViewModel<ViewerViewModel, ViewerViewModel.Factory>(key = "viewer:$source") {
             it.create(source)
@@ -113,7 +113,7 @@ fun ViewerScreen(
         registry = registry,
         actions = rememberMediaActions(),
         onDetails = { viewModel.onEvent(ViewerEvent.DetailsRequested(it)) },
-        onClosed = onClosed,
+        onClose = onClose,
     )
 }
 
@@ -125,7 +125,7 @@ private fun ViewerContent(
     registry: TileRegistry,
     actions: MediaActions,
     onDetails: (MediaItem) -> Unit,
-    onClosed: () -> Unit,
+    onClose: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val pager =
@@ -148,7 +148,7 @@ private fun ViewerContent(
     LaunchedEffect(current?.id) { registry.hiddenId = current?.id }
     LaunchedEffect(info, current?.id) { if (info) current?.let(onDetails) }
     DisposableEffect(Unit) { onDispose { registry.hiddenId = null } }
-    LaunchedEffect(items.isEmpty()) { if (items.isEmpty()) onClosed() }
+    LaunchedEffect(items.isEmpty()) { if (items.isEmpty()) onClose() }
     LaunchedEffect(pager) {
         var lastId = current?.id
         snapshotFlow { currentItems }
@@ -187,7 +187,7 @@ private fun ViewerContent(
 
         fun close() {
             if (phase == Phase.Closing) return
-            val item = current ?: return onClosed()
+            val item = current ?: return onClose()
             scope.launch {
                 registry.reveal?.invoke(item)
                 heroItem = item
@@ -198,7 +198,7 @@ private fun ViewerContent(
                 phase = Phase.Closing
                 progress.snapTo(0f)
                 progress.animateTo(1f, CloseSpring)
-                onClosed()
+                onClose()
             }
         }
 

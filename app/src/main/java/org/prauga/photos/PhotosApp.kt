@@ -84,11 +84,11 @@ private val Tabs =
 private const val LIBRARY_TAB = 0
 
 @Composable
-fun PhotosApp(viewModel: PhotosViewModel = hiltViewModel()) {
+fun PhotosApp(modifier: Modifier = Modifier, viewModel: PhotosViewModel = hiltViewModel()) {
     val access = rememberMediaAccessState()
     LaunchedEffect(access.access) { viewModel.onEvent(PhotosEvent.AccessChanged(access.access)) }
     if (access.access == MediaAccess.None) {
-        AccessScreen(onAllow = access::request)
+        AccessScreen(onAllow = access::request, modifier = modifier)
         return
     }
 
@@ -124,7 +124,7 @@ fun PhotosApp(viewModel: PhotosViewModel = hiltViewModel()) {
         LocalPvotNavBarSizes provides
             if (short) navSizes.copy(barHeight = navSizes.compactBarHeight) else navSizes
     ) {
-        Box(Modifier.fillMaxSize()) {
+        Box(modifier.fillMaxSize()) {
             AnimatedContent(
                 targetState = albumFullScreen,
                 transitionSpec = {
@@ -242,7 +242,7 @@ fun PhotosApp(viewModel: PhotosViewModel = hiltViewModel()) {
                     source = request.source,
                     startId = request.startId,
                     registry = registry,
-                    onClosed = { viewer = null },
+                    onClose = { viewer = null },
                 )
             }
         }
