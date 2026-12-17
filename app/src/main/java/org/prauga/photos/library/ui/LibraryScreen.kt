@@ -131,7 +131,7 @@ private fun LibraryContent(
             overMedia = mode == LibraryMode.All && gridState.scrolledUnderTop(),
             modifier = Modifier.align(Alignment.TopCenter),
         )
-        BelowTitle(banner, Modifier.align(Alignment.TopCenter))
+        BelowTitle(Modifier.align(Alignment.TopCenter)) { banner() }
     }
 }
 
@@ -175,7 +175,7 @@ private fun AllMedia(
 }
 
 @Composable
-private fun BelowTitle(content: @Composable () -> Unit, modifier: Modifier = Modifier) {
+private fun BelowTitle(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Box(
         modifier
             .windowInsetsPadding(WindowInsets.stableStatusBars)
