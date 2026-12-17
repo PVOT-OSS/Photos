@@ -6,6 +6,7 @@ package org.prauga.photos
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -35,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.prauga.pvot.designsystem.adaptive.PvotAdaptiveDefaults
@@ -55,6 +58,7 @@ import com.prauga.pvot.designsystem.navigation.PvotNavBar
 import com.prauga.pvot.designsystem.navigation.PvotTabItem
 import org.prauga.photos.access.ui.AccessScreen
 import org.prauga.photos.access.ui.MediaAccess
+import org.prauga.photos.access.ui.MediaAccessState
 import org.prauga.photos.access.ui.PartialAccessBanner
 import org.prauga.photos.access.ui.rememberMediaAccessState
 import org.prauga.photos.album.ui.AlbumPlaceholder
@@ -89,16 +93,18 @@ fun PhotosApp(modifier: Modifier = Modifier, viewModel: PhotosViewModel = hiltVi
     LaunchedEffect(access.access) { viewModel.onEvent(PhotosEvent.AccessChanged(access.access)) }
     if (access.access == MediaAccess.None) {
         AccessScreen(onAllow = access::request, modifier = modifier)
-        return
+    } else {
+        PhotosHome(access, modifier)
     }
+}
 
+@Composable
+private fun PhotosHome(access: MediaAccessState, modifier: Modifier = Modifier) {
     val window = rememberPvotWindowLayout()
     val short = window.height == PvotWindowHeight.Compact
     var tab by rememberSaveable { mutableIntStateOf(LIBRARY_TAB) }
     var libraryMode by rememberSaveable { mutableStateOf(LibraryMode.All) }
     val bars = rememberCollapsingBarsState()
-    val density = LocalDensity.current
-    var bottomBarsHeight by remember { mutableStateOf(0.dp) }
     bars.homeIsTop = !(tab == LIBRARY_TAB && libraryMode == LibraryMode.All)
     LaunchedEffect(tab, libraryMode) { bars.expand() }
     var albumId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -109,9 +115,8 @@ fun PhotosApp(modifier: Modifier = Modifier, viewModel: PhotosViewModel = hiltVi
     // Side by side, an album lives in the pane beside Collections and never covers the tabs; the
     // Library tab leaves it there for when Collections is back.
     val albumBeside = window.twoPane && tab != LIBRARY_TAB
-    // Full screen only where it was opened, Collections on a narrow window: a hidden pane album
-    // must
-    // not cover Library when the window narrows.
+    // Full screen only where it was opened, Collections on a narrow window: a hidden pane
+    // album must not cover Library when the window narrows.
     val albumFullScreen = albumId.takeIf { !window.twoPane && tab != LIBRARY_TAB }
     val albumShown = albumFullScreen != null || albumBeside && albumId != null
 
@@ -119,23 +124,11 @@ fun PhotosApp(modifier: Modifier = Modifier, viewModel: PhotosViewModel = hiltVi
         if (albumShown) albumId = null else tab = LIBRARY_TAB
     }
 
-    val navSizes = LocalPvotNavBarSizes.current
-    CompositionLocalProvider(
-        LocalPvotNavBarSizes provides
-            if (short) navSizes.copy(barHeight = navSizes.compactBarHeight) else navSizes
-    ) {
+    CompactNavBarWhen(short) {
         Box(modifier.fillMaxSize()) {
             AnimatedContent(
                 targetState = albumFullScreen,
-                transitionSpec = {
-                    if (targetState != null) {
-                        (slideInHorizontally { it } + fadeIn()) togetherWith
-                            (slideOutHorizontally { -it / TAB_SLIDE_DIVISOR } + fadeOut())
-                    } else {
-                        (slideInHorizontally { -it / TAB_SLIDE_DIVISOR } + fadeIn()) togetherWith
-                            (slideOutHorizontally { it } + fadeOut())
-                    }
-                },
+                transitionSpec = { albumTransition(targetState != null) },
                 label = "album",
             ) { openAlbum ->
                 if (openAlbum != null) {
@@ -147,106 +140,185 @@ fun PhotosApp(modifier: Modifier = Modifier, viewModel: PhotosViewModel = hiltVi
                         onMissing = { if (albumId == openAlbum) albumId = null },
                     )
                 } else {
-                    PvotScreenScaffold(
-                        // The library's photos run under a side camera cutout; its text keeps
-                        // clear.
-                        fullBleedContent = tab == LIBRARY_TAB,
-                        bottomBar = {
-                            BottomBars(
-                                tab = tab,
-                                onTab = {
-                                    tab = it
-                                    bars.expand()
-                                },
-                                libraryMode = libraryMode,
-                                onLibraryMode = { libraryMode = it },
-                                collapsed = bars.collapsed,
-                                short = short,
-                                // Measured only while expanded, so collapsing doesn't move the
-                                // content under it.
-                                modifier =
-                                    Modifier.onSizeChanged {
-                                        if (!bars.collapsed)
-                                            bottomBarsHeight = with(density) { it.height.toDp() }
-                                    },
-                            )
-                        },
-                    ) { _ ->
-                        Crossfade(
-                            targetState = tab,
-                            animationSpec = tween(PvotDurations.Short),
-                            label = "tab",
-                            modifier = Modifier.nestedScroll(bars.connection),
-                        ) { selected ->
-                            when {
-                                selected == LIBRARY_TAB ->
-                                    LibraryScreen(
-                                        bottomInset = bottomBarsHeight,
-                                        mode = libraryMode,
-                                        onModeChange = { libraryMode = it },
-                                        gridState = libraryGrid,
-                                        registry = registry,
-                                        onOpen = {
-                                            viewer =
-                                                ViewerRequest(ViewerViewModel.LIBRARY_SOURCE, it.id)
-                                        },
-                                        banner = {
-                                            if (access.access == MediaAccess.Partial) {
-                                                PartialAccessBanner(onManage = access::request)
-                                            }
-                                        },
-                                    )
-                                albumBeside ->
-                                    PvotTwoPane(
-                                        first = {
-                                            CollectionsScreen(
-                                                bottomInset = bottomBarsHeight,
-                                                onOpen = { albumId = it.id },
-                                                selectedId = albumId,
-                                            )
-                                        },
-                                        second = {
-                                            val open = albumId
-                                            if (open == null) {
-                                                AlbumPlaceholder()
-                                            } else {
-                                                AlbumScreen(
-                                                    albumId = open,
-                                                    registry = registry,
-                                                    onOpen = {
-                                                        viewer = ViewerRequest(open, it.id)
-                                                    },
-                                                    onBack = null,
-                                                    onMissing = {
-                                                        if (albumId == open) albumId = null
-                                                    },
-                                                    bottomInset = bottomBarsHeight,
-                                                )
-                                            }
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                else ->
-                                    CollectionsScreen(
-                                        bottomInset = bottomBarsHeight,
-                                        onOpen = { albumId = it.id },
-                                    )
-                            }
-                        }
-                    }
+                    HomeTabs(
+                        tab = tab,
+                        onTab = { tab = it },
+                        libraryMode = libraryMode,
+                        onLibraryMode = { libraryMode = it },
+                        bars = bars,
+                        short = short,
+                        albumBeside = albumBeside,
+                        albumId = albumId,
+                        onAlbumChange = { albumId = it },
+                        libraryGrid = libraryGrid,
+                        registry = registry,
+                        access = access,
+                        onView = { viewer = it },
+                    )
                 }
             }
 
-            viewer?.let { request ->
-                ViewerScreen(
-                    source = request.source,
-                    startId = request.startId,
-                    registry = registry,
-                    onClose = { viewer = null },
-                )
+            viewer?.let {
+                ViewerScreen(it.source, it.startId, registry, onClose = { viewer = null })
             }
         }
     }
+}
+
+@Composable
+private fun CompactNavBarWhen(short: Boolean, content: @Composable () -> Unit) {
+    val navSizes = LocalPvotNavBarSizes.current
+    CompositionLocalProvider(
+        LocalPvotNavBarSizes provides
+            if (short) navSizes.copy(barHeight = navSizes.compactBarHeight) else navSizes,
+        content = content,
+    )
+}
+
+private fun albumTransition(opening: Boolean): ContentTransform =
+    if (opening) {
+        (slideInHorizontally { it } + fadeIn()) togetherWith
+            (slideOutHorizontally { -it / TAB_SLIDE_DIVISOR } + fadeOut())
+    } else {
+        (slideInHorizontally { -it / TAB_SLIDE_DIVISOR } + fadeIn()) togetherWith
+            (slideOutHorizontally { it } + fadeOut())
+    }
+
+@Composable
+private fun HomeTabs(
+    tab: Int,
+    onTab: (Int) -> Unit,
+    libraryMode: LibraryMode,
+    onLibraryMode: (LibraryMode) -> Unit,
+    bars: CollapsingBarsState,
+    short: Boolean,
+    albumBeside: Boolean,
+    albumId: String?,
+    onAlbumChange: (String?) -> Unit,
+    libraryGrid: LazyGridState,
+    registry: TileRegistry,
+    access: MediaAccessState,
+    onView: (ViewerRequest) -> Unit,
+) {
+    val density = LocalDensity.current
+    var bottomBarsHeight by remember { mutableStateOf(0.dp) }
+    PvotScreenScaffold(
+        // The library's photos run under a side camera cutout; its text keeps clear.
+        fullBleedContent = tab == LIBRARY_TAB,
+        bottomBar = {
+            BottomBars(
+                tab = tab,
+                onTab = {
+                    onTab(it)
+                    bars.expand()
+                },
+                libraryMode = libraryMode,
+                onLibraryMode = onLibraryMode,
+                collapsed = bars.collapsed,
+                short = short,
+                // Measured only while expanded, so collapsing doesn't move the content under it.
+                modifier =
+                    Modifier.onSizeChanged {
+                        if (!bars.collapsed) bottomBarsHeight = with(density) { it.height.toDp() }
+                    },
+            )
+        },
+    ) { _ ->
+        Crossfade(
+            targetState = tab,
+            animationSpec = tween(PvotDurations.Short),
+            label = "tab",
+            modifier = Modifier.nestedScroll(bars.connection),
+        ) { selected ->
+            TabPane(
+                selected = selected,
+                albumBeside = albumBeside,
+                albumId = albumId,
+                bottomInset = bottomBarsHeight,
+                libraryMode = libraryMode,
+                libraryGrid = libraryGrid,
+                registry = registry,
+                partialAccess = access.access == MediaAccess.Partial,
+                onLibraryMode = onLibraryMode,
+                onAlbumChange = onAlbumChange,
+                onView = onView,
+                onManageAccess = access::request,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TabPane(
+    selected: Int,
+    albumBeside: Boolean,
+    albumId: String?,
+    bottomInset: Dp,
+    libraryMode: LibraryMode,
+    libraryGrid: LazyGridState,
+    registry: TileRegistry,
+    partialAccess: Boolean,
+    onLibraryMode: (LibraryMode) -> Unit,
+    onAlbumChange: (String?) -> Unit,
+    onView: (ViewerRequest) -> Unit,
+    onManageAccess: () -> Unit,
+) {
+    when {
+        selected == LIBRARY_TAB ->
+            LibraryScreen(
+                bottomInset = bottomInset,
+                mode = libraryMode,
+                onModeChange = onLibraryMode,
+                gridState = libraryGrid,
+                registry = registry,
+                onOpen = { onView(ViewerRequest(ViewerViewModel.LIBRARY_SOURCE, it.id)) },
+                banner = { if (partialAccess) PartialAccessBanner(onManage = onManageAccess) },
+            )
+        albumBeside ->
+            PvotTwoPane(
+                first = {
+                    CollectionsScreen(
+                        bottomInset = bottomInset,
+                        onOpen = { onAlbumChange(it.id) },
+                        selectedId = albumId,
+                    )
+                },
+                second = {
+                    AlbumPane(
+                        albumId = albumId,
+                        bottomInset = bottomInset,
+                        registry = registry,
+                        onAlbumChange = onAlbumChange,
+                        onView = onView,
+                    )
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+        else -> CollectionsScreen(bottomInset = bottomInset, onOpen = { onAlbumChange(it.id) })
+    }
+}
+
+@Composable
+private fun AlbumPane(
+    albumId: String?,
+    bottomInset: Dp,
+    registry: TileRegistry,
+    onAlbumChange: (String?) -> Unit,
+    onView: (ViewerRequest) -> Unit,
+) {
+    if (albumId == null) {
+        AlbumPlaceholder()
+        return
+    }
+    val currentAlbum by rememberUpdatedState(albumId)
+    AlbumScreen(
+        albumId = albumId,
+        registry = registry,
+        onOpen = { onView(ViewerRequest(albumId, it.id)) },
+        onBack = null,
+        onMissing = { if (currentAlbum == albumId) onAlbumChange(null) },
+        bottomInset = bottomInset,
+    )
 }
 
 /**
