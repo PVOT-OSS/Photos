@@ -114,13 +114,10 @@ private fun PhotosHome(access: MediaAccessState, modifier: Modifier = Modifier) 
     val registry = remember { TileRegistry() }
     // Far past the end: the grid clamps it, so the library opens on its newest row.
     val libraryGrid = remember { LazyGridState(firstVisibleItemIndex = Int.MAX_VALUE / 2) }
-    // Side by side, an album lives in the pane beside Collections and never covers the tabs; the
-    // Library tab leaves it there for when Collections is back.
-    val albumBeside = window.twoPane && tab != LIBRARY_TAB
-    // Full screen only where it was opened, Collections on a narrow window: a hidden pane
-    // album must not cover Library when the window narrows.
-    val albumFullScreen = albumId.takeIf { !window.twoPane && tab != LIBRARY_TAB }
-    val albumShown = albumFullScreen != null || albumBeside && albumId != null
+    val placement = albumPlacement(albumId, window.twoPane, onLibrary = tab == LIBRARY_TAB)
+    val albumBeside = placement.beside
+    val albumFullScreen = placement.fullScreen
+    val albumShown = placement.shown(albumId)
 
     BackHandler(enabled = viewer == null && (albumShown || tab != LIBRARY_TAB)) {
         if (albumShown) albumId = null else tab = LIBRARY_TAB
