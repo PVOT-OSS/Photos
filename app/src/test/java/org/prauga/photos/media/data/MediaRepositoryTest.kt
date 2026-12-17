@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.prauga.photos.media.model.AlbumLookup
 import org.prauga.photos.media.model.CaptureDetails
 import org.prauga.photos.media.model.MediaItem
 
@@ -89,5 +90,25 @@ class MediaRepositoryTest {
 
             assertEquals(null, repository.media.value)
             assertEquals(0, source.queries)
+        }
+
+    @Test
+    fun anAlbumGoesFromLoadingToFoundToMissingWhenItsLastItemGoes() =
+        runTest(UnconfinedTestDispatcher()) {
+            val source = FakeSource(listOf(item(1)))
+            val repository = repository(source)
+            val lookups = mutableListOf<AlbumLookup>()
+            backgroundScope.launch { repository.album("bucket:1").collect { lookups += it } }
+            assertEquals(listOf(AlbumLookup.Loading), lookups)
+
+            repository.setCanRead(true)
+            advanceUntilIdle()
+            source.items = emptyList()
+            repository.reload()
+            advanceUntilIdle()
+
+            assertEquals(AlbumLookup.Loading, lookups[0])
+            assertEquals(listOf(item(1)), (lookups[1] as AlbumLookup.Found).album.items)
+            assertEquals(AlbumLookup.Missing, lookups[2])
         }
 }
