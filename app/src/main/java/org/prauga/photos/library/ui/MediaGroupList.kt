@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.prauga.pvot.designsystem.effects.pvotPressScale
 import java.text.NumberFormat
+import kotlinx.collections.immutable.ImmutableList
 import org.prauga.photos.R
 import org.prauga.photos.common.ui.thumbnailRequest
 
@@ -50,7 +51,7 @@ private val CardMinWidth = 320.dp
 
 @Composable
 fun MediaGroupList(
-    groups: List<MediaGroup>,
+    groups: ImmutableList<MediaGroup>,
     state: LazyGridState,
     contentPadding: PaddingValues,
     label: (MediaGroup) -> String,

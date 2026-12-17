@@ -58,6 +58,8 @@ import com.prauga.pvot.designsystem.effects.pvotGlassBackdrop
 import com.prauga.pvot.designsystem.effects.rememberPvotGlassBackdrop
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.coroutines.launch
 import me.saket.telephoto.zoomable.ZoomSpec
 import me.saket.telephoto.zoomable.coil3.ZoomableAsyncImage
@@ -116,9 +118,9 @@ fun ViewerScreen(
 
 @Composable
 private fun ViewerContent(
-    items: List<MediaItem>,
+    items: ImmutableList<MediaItem>,
     startIndex: Int,
-    details: Map<Long, CaptureDetails?>,
+    details: ImmutableMap<Long, CaptureDetails?>,
     registry: TileRegistry,
     actions: MediaActions,
     onDetails: (MediaItem) -> Unit,
@@ -304,7 +306,7 @@ private fun ViewerContent(
 @Composable
 private fun ViewerPager(
     pager: PagerState,
-    items: List<MediaItem>,
+    items: ImmutableList<MediaItem>,
     isOpen: Boolean,
     chromeVisible: Boolean,
     onTap: () -> Unit,

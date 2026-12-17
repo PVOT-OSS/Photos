@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import java.text.NumberFormat
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.launch
 import org.prauga.photos.R
 import org.prauga.photos.common.format.formatDuration
@@ -77,7 +78,7 @@ private const val PinchOutThreshold = 0.74f
 
 @Composable
 fun MediaGrid(
-    items: List<MediaItem>,
+    items: ImmutableList<MediaItem>,
     state: LazyGridState,
     registry: TileRegistry,
     onOpen: (MediaItem) -> Unit,
@@ -232,7 +233,7 @@ private fun MediaTile(
 }
 
 @Composable
-fun GridCountFooter(items: List<MediaItem>, modifier: Modifier = Modifier) {
+fun GridCountFooter(items: ImmutableList<MediaItem>, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
         Text(
             text = mediaCountText(items),
@@ -243,7 +244,7 @@ fun GridCountFooter(items: List<MediaItem>, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun mediaCountText(items: List<MediaItem>): String {
+private fun mediaCountText(items: ImmutableList<MediaItem>): String {
     val videos = items.count { it.isVideo }
     val photos = items.size - videos
     val format = NumberFormat.getIntegerInstance()

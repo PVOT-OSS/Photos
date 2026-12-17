@@ -57,4 +57,5 @@ dependencies {
     implementation(libs.media3.ui.compose)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.timber)
+    implementation(libs.kotlinx.collections.immutable)
 }

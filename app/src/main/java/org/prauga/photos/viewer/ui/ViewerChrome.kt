@@ -52,6 +52,7 @@ import com.prauga.pvot.designsystem.components.PvotGlassIconButton
 import com.prauga.pvot.designsystem.components.PvotGlassSurface
 import com.prauga.pvot.designsystem.effects.PvotGlassBackdrop
 import kotlin.math.roundToInt
+import kotlinx.collections.immutable.ImmutableList
 import org.prauga.photos.R
 import org.prauga.photos.common.format.formatDayLong
 import org.prauga.photos.common.format.formatRelativeDay
@@ -63,7 +64,7 @@ import org.prauga.photos.media.model.MediaItem
 @Composable
 fun ViewerChrome(
     item: MediaItem?,
-    items: List<MediaItem>,
+    items: ImmutableList<MediaItem>,
     currentIndex: Int,
     onPick: (Int) -> Unit,
     visible: Boolean,

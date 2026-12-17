@@ -9,6 +9,10 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.collections.immutable.PersistentMap
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -28,17 +32,17 @@ class ViewerViewModel
 @AssistedInject
 constructor(@Assisted source: String, private val repository: MediaRepository) : ViewModel() {
 
-    private val details = MutableStateFlow<Map<Long, CaptureDetails?>>(emptyMap())
+    private val details = MutableStateFlow<PersistentMap<Long, CaptureDetails?>>(persistentMapOf())
 
     val uiState: StateFlow<ViewerUiState> =
         combine(
                 if (source == LibrarySource) {
-                    repository.media.map { it.orEmpty() to (it != null) }
+                    repository.media.map { it.orEmpty().toImmutableList() to (it != null) }
                 } else {
                     repository.album(source).map {
                         when (it) {
-                            AlbumLookup.Loading -> emptyList<MediaItem>() to false
-                            AlbumLookup.Missing -> emptyList<MediaItem>() to true
+                            AlbumLookup.Loading -> persistentListOf<MediaItem>() to false
+                            AlbumLookup.Missing -> persistentListOf<MediaItem>() to true
                             is AlbumLookup.Found -> it.album.items to true
                         }
                     }
@@ -55,7 +59,7 @@ constructor(@Assisted source: String, private val repository: MediaRepository) :
                 if (event.item.id in details.value) return
                 viewModelScope.launch {
                     val read = repository.captureDetails(event.item)
-                    details.update { it + (event.item.id to read) }
+                    details.update { it.put(event.item.id, read) }
                 }
             }
         }

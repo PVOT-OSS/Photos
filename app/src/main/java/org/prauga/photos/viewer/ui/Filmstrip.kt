@@ -25,6 +25,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import kotlinx.collections.immutable.ImmutableList
 import org.prauga.photos.common.ui.thumbnailRequest
 import org.prauga.photos.media.model.MediaItem
 
@@ -35,7 +36,7 @@ private val ThumbGap = 2.dp
 
 @Composable
 fun Filmstrip(
-    items: List<MediaItem>,
+    items: ImmutableList<MediaItem>,
     currentIndex: Int,
     onPick: (Int) -> Unit,
     modifier: Modifier = Modifier,

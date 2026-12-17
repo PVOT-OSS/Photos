@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.ZoneId
 import javax.inject.Inject
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOn
@@ -28,9 +29,9 @@ constructor(repository: MediaRepository, @DefaultDispatcher dispatcher: Coroutin
                 val items = media.orEmpty()
                 val zone = ZoneId.systemDefault()
                 LibraryUiState(
-                    items,
-                    groupByMonth(items, zone),
-                    groupByYear(items, zone),
+                    items.toImmutableList(),
+                    groupByMonth(items, zone).toImmutableList(),
+                    groupByYear(items, zone).toImmutableList(),
                     loaded = media != null,
                 )
             }

@@ -4,12 +4,14 @@
 package org.prauga.photos.library.ui
 
 import androidx.compose.runtime.Immutable
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import org.prauga.photos.media.model.MediaItem
 
 @Immutable
 data class LibraryUiState(
-    val items: List<MediaItem> = emptyList(),
-    val months: List<MediaGroup> = emptyList(),
-    val years: List<MediaGroup> = emptyList(),
+    val items: ImmutableList<MediaItem> = persistentListOf(),
+    val months: ImmutableList<MediaGroup> = persistentListOf(),
+    val years: ImmutableList<MediaGroup> = persistentListOf(),
     val loaded: Boolean = false,
 )
