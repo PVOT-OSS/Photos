@@ -91,20 +91,7 @@ fun MediaGrid(
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     var step by rememberSaveable { mutableIntStateOf(DEFAULT_TILE_STEP) }
-    val currentItems by rememberUpdatedState(items)
-
-    SideEffect {
-        registry.reveal = { item ->
-            val index = currentItems.indexOfFirst { it.id == item.id }
-            if (index >= 0 && !state.isFullyVisible(index)) {
-                state.scrollToItem(
-                    index,
-                    -state.layoutInfo.viewportSize.height / REVEAL_OFFSET_DIVISOR,
-                )
-                withFrameNanos {}
-            }
-        }
-    }
+    RevealFromRegistry(registry, items, state)
 
     LazyVerticalGrid(
         columns = remember(step) { TileWidthCells(TileSteps[step]) },
@@ -113,33 +100,18 @@ fun MediaGrid(
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
         modifier =
-            modifier.fillMaxSize().pointerInput(Unit) {
-                awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    var zoom = 1f
-                    do {
-                        val event = awaitPointerEvent(PointerEventPass.Initial)
-                        if (event.changes.count { it.pressed } >= 2) {
-                            zoom *= event.calculateZoom()
-                            event.changes.forEach { it.consume() }
-                            val next =
-                                when {
-                                    zoom > PINCH_IN_THRESHOLD && step > 0 -> step - 1
-                                    zoom < PINCH_OUT_THRESHOLD && step < TileSteps.lastIndex ->
-                                        step + 1
-                                    else -> step
-                                }
-                            if (next != step) {
-                                val anchor = state.firstVisibleItemIndex
-                                step = next
-                                zoom = 1f
-                                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                scope.launch { state.scrollToItem(anchor) }
-                            }
-                        }
-                    } while (event.changes.any { it.pressed })
-                }
-            },
+            modifier
+                .fillMaxSize()
+                .pinchToStep(
+                    step = { step },
+                    lastStep = TileSteps.lastIndex,
+                    onStep = { next ->
+                        val anchor = state.firstVisibleItemIndex
+                        step = next
+                        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        scope.launch { state.scrollToItem(anchor) }
+                    },
+                ),
     ) {
         items(items, key = { it.id }, contentType = { "tile" }) { item ->
             MediaTile(
@@ -273,3 +245,53 @@ fun LazyGridState.scrolledUnderTop(): Boolean {
         }
     return scrolled
 }
+
+/** Lets [registry] scroll an item into view, so a closing viewer can land on its tile. */
+@Composable
+private fun RevealFromRegistry(
+    registry: TileRegistry,
+    items: ImmutableList<MediaItem>,
+    state: LazyGridState,
+) {
+    val currentItems by rememberUpdatedState(items)
+
+    SideEffect {
+        registry.reveal = { item ->
+            val index = currentItems.indexOfFirst { it.id == item.id }
+            if (index >= 0 && !state.isFullyVisible(index)) {
+                state.scrollToItem(
+                    index,
+                    -state.layoutInfo.viewportSize.height / REVEAL_OFFSET_DIVISOR,
+                )
+                withFrameNanos {}
+            }
+        }
+    }
+}
+
+/** Pinching in moves to a lower step (bigger tiles), out to a higher one, a step per threshold. */
+private fun Modifier.pinchToStep(step: () -> Int, lastStep: Int, onStep: (Int) -> Unit): Modifier =
+    pointerInput(Unit) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            var zoom = 1f
+            do {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                if (event.changes.count { it.pressed } >= 2) {
+                    zoom *= event.calculateZoom()
+                    event.changes.forEach { it.consume() }
+                    val current = step()
+                    val next =
+                        when {
+                            zoom > PINCH_IN_THRESHOLD && current > 0 -> current - 1
+                            zoom < PINCH_OUT_THRESHOLD && current < lastStep -> current + 1
+                            else -> current
+                        }
+                    if (next != current) {
+                        zoom = 1f
+                        onStep(next)
+                    }
+                }
+            } while (event.changes.any { it.pressed })
+        }
+    }
