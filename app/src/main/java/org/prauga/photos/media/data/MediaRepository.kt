@@ -77,10 +77,11 @@ constructor(
             }
             .distinctUntilChanged()
 
-    suspend fun favoriteRequest(item: MediaItem): IntentSender? =
-        source.favoriteRequest(item.uri, !item.isFavorite)
+    suspend fun favoriteRequest(items: List<MediaItem>, favorite: Boolean): IntentSender? =
+        source.favoriteRequest(items.map { it.uri }, favorite)
 
-    suspend fun deleteRequest(item: MediaItem): IntentSender? = source.deleteRequest(item.uri)
+    suspend fun deleteRequest(items: List<MediaItem>): IntentSender? =
+        source.deleteRequest(items.map { it.uri })
 
     suspend fun captureDetails(item: MediaItem): CaptureDetails? =
         if (item.isVideo) null else exif.read(item.uri)

@@ -25,6 +25,8 @@ class MediaRepositoryTest {
 
     private class FakeSource(var items: List<MediaItem>) : MediaSource {
         var queries = 0
+        val deleted = mutableListOf<List<String>>()
+        val favorited = mutableListOf<Pair<List<String>, Boolean>>()
 
         override fun changes(): Flow<Unit> = emptyFlow()
 
@@ -33,9 +35,15 @@ class MediaRepositoryTest {
             return items
         }
 
-        override suspend fun favoriteRequest(uri: String, favorite: Boolean): IntentSender? = null
+        override suspend fun favoriteRequest(uris: List<String>, favorite: Boolean): IntentSender? {
+            favorited += uris to favorite
+            return null
+        }
 
-        override suspend fun deleteRequest(uri: String): IntentSender? = null
+        override suspend fun deleteRequest(uris: List<String>): IntentSender? {
+            deleted += uris
+            return null
+        }
     }
 
     private object NoDetails : CaptureDetailsSource {
@@ -110,5 +118,19 @@ class MediaRepositoryTest {
             assertEquals(AlbumLookup.Loading, lookups[0])
             assertEquals(listOf(item(1)), (lookups[1] as AlbumLookup.Found).album.items)
             assertEquals(AlbumLookup.Missing, lookups[2])
+        }
+
+    @Test
+    fun aBulkRequestAsksForEveryItemAtOnce() =
+        runTest(UnconfinedTestDispatcher()) {
+            val source = FakeSource(emptyList())
+            val repository = repository(source)
+            val items = listOf(item(1), item(2), item(3))
+
+            repository.deleteRequest(items)
+            repository.favoriteRequest(items, favorite = true)
+
+            assertEquals(listOf(items.map { it.uri }), source.deleted)
+            assertEquals(listOf(items.map { it.uri } to true), source.favorited)
         }
 }

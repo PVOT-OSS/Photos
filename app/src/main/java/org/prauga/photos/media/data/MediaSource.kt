@@ -14,12 +14,13 @@ interface MediaSource {
     /** Every image and video the app may read, oldest first. */
     suspend fun query(): List<MediaItem>
 
-    /** The system's confirmation for marking [uri] a favourite or not; null below Android 11. */
-    suspend fun favoriteRequest(uri: String, favorite: Boolean): IntentSender?
+    /** The system's confirmation for marking [uris] favourites or not; null below Android 11. */
+    suspend fun favoriteRequest(uris: List<String>, favorite: Boolean): IntentSender?
 
     /**
-     * The system's confirmation for moving [uri] to the trash. Android 10 has no trash: there the
-     * item is deleted outright, and the request is null unless the user must allow it.
+     * The system's confirmation for moving [uris] to the trash. Android 10 has neither trash nor
+     * bulk requests: there what the app may delete is deleted outright, and the request asks for
+     * the first item the user must allow, or is null when none needs it.
      */
-    suspend fun deleteRequest(uri: String): IntentSender?
+    suspend fun deleteRequest(uris: List<String>): IntentSender?
 }

@@ -3,7 +3,6 @@
 
 package org.prauga.photos.viewer.ui
 
-import android.content.IntentSender
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.assisted.Assisted
@@ -14,16 +13,16 @@ import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.prauga.photos.common.ui.MediaChangeRequests
+import org.prauga.photos.common.ui.MediaEffect
 import org.prauga.photos.common.ui.WhileUiSubscribed
 import org.prauga.photos.media.data.MediaRepository
 import org.prauga.photos.media.model.AlbumLookup
@@ -57,12 +56,8 @@ constructor(@Assisted source: String, private val repository: MediaRepository) :
             }
             .stateIn(viewModelScope, WhileUiSubscribed, ViewerUiState())
 
-    private val effectChannel = Channel<ViewerEffect>(Channel.BUFFERED)
-    val effects: Flow<ViewerEffect> = effectChannel.receiveAsFlow()
-
-    private suspend fun confirm(request: IntentSender?) {
-        if (request != null) effectChannel.send(ViewerEffect.Confirm(request))
-    }
+    private val changes = MediaChangeRequests(repository, viewModelScope)
+    val effects: Flow<MediaEffect> = changes.effects
 
     fun onEvent(event: ViewerEvent) {
         when (event) {
@@ -74,9 +69,8 @@ constructor(@Assisted source: String, private val repository: MediaRepository) :
                 }
             }
             is ViewerEvent.FavoriteToggled ->
-                viewModelScope.launch { confirm(repository.favoriteRequest(event.item)) }
-            is ViewerEvent.DeleteRequested ->
-                viewModelScope.launch { confirm(repository.deleteRequest(event.item)) }
+                changes.favorite(listOf(event.item), !event.item.isFavorite)
+            is ViewerEvent.DeleteRequested -> changes.delete(listOf(event.item))
         }
     }
 

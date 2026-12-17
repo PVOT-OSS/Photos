@@ -36,9 +36,10 @@ class AlbumViewModelTest {
 
         override suspend fun query(): List<MediaItem> = items
 
-        override suspend fun favoriteRequest(uri: String, favorite: Boolean): IntentSender? = null
+        override suspend fun favoriteRequest(uris: List<String>, favorite: Boolean): IntentSender? =
+            null
 
-        override suspend fun deleteRequest(uri: String): IntentSender? = null
+        override suspend fun deleteRequest(uris: List<String>): IntentSender? = null
     }
 
     private object NoDetails : CaptureDetailsSource {

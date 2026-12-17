@@ -55,28 +55,31 @@ constructor(
             }
         }
 
-    override suspend fun favoriteRequest(uri: String, favorite: Boolean): IntentSender? =
+    override suspend fun favoriteRequest(uris: List<String>, favorite: Boolean): IntentSender? =
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             null
         } else {
             withContext(io) {
-                MediaStore.createFavoriteRequest(resolver, listOf(uri.toUri()), favorite)
+                MediaStore.createFavoriteRequest(resolver, uris.map(String::toUri), favorite)
                     .intentSender
             }
         }
 
-    override suspend fun deleteRequest(uri: String): IntentSender? =
+    override suspend fun deleteRequest(uris: List<String>): IntentSender? =
         withContext(io) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                MediaStore.createTrashRequest(resolver, listOf(uri.toUri()), true).intentSender
+                MediaStore.createTrashRequest(resolver, uris.map(String::toUri), true).intentSender
             } else {
-                try {
-                    resolver.delete(uri.toUri(), null, null)
-                    null
-                } catch (e: RecoverableSecurityException) {
-                    e.userAction.actionIntent.intentSender
-                }
+                uris.firstNotNullOfOrNull(::deleteOrAsk)
             }
+        }
+
+    private fun deleteOrAsk(uri: String): IntentSender? =
+        try {
+            resolver.delete(uri.toUri(), null, null)
+            null
+        } catch (e: RecoverableSecurityException) {
+            e.userAction.actionIntent.intentSender
         }
 
     private fun projection(): Array<String> = buildList {

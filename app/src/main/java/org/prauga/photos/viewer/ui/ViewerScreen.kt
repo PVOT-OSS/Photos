@@ -59,6 +59,7 @@ import me.saket.telephoto.zoomable.coil3.ZoomableAsyncImage
 import me.saket.telephoto.zoomable.rememberZoomableImageState
 import me.saket.telephoto.zoomable.rememberZoomableState
 import org.prauga.photos.R
+import org.prauga.photos.common.ui.ConfirmationLauncher
 import org.prauga.photos.common.ui.TileRegistry
 import org.prauga.photos.common.ui.thumbnailKey
 import org.prauga.photos.common.ui.thumbnailRequest
