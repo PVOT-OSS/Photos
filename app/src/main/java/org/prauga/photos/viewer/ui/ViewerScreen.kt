@@ -5,14 +5,9 @@ package org.prauga.photos.viewer.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
-import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -34,7 +29,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
@@ -56,7 +50,6 @@ import com.prauga.pvot.designsystem.adaptive.PvotWindowWidth
 import com.prauga.pvot.designsystem.adaptive.rememberPvotWindowLayout
 import com.prauga.pvot.designsystem.effects.pvotGlassBackdrop
 import com.prauga.pvot.designsystem.effects.rememberPvotGlassBackdrop
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
@@ -72,25 +65,11 @@ import org.prauga.photos.common.ui.thumbnailRequest
 import org.prauga.photos.media.model.CaptureDetails
 import org.prauga.photos.media.model.MediaItem
 
-private enum class Phase {
-    Opening,
-    Open,
-    Closing,
-}
-
-private val OpenSpring = spring<Float>(dampingRatio = 0.86f, stiffness = 420f)
-private val CloseSpring = spring<Float>(dampingRatio = 0.9f, stiffness = 480f)
-private val SnapBackSpring =
-    spring(
-        dampingRatio = Spring.DampingRatioLowBouncy,
-        stiffness = 500f,
-        visibilityThreshold = Offset(1f, 1f),
-    )
-private const val DISMISS_VELOCITY = 1800f
 private const val DRAG_SHRINK = 0.3f
 private const val MAX_ZOOM = 6f
-private const val BACK_DRAG_SHARE = 0.25f
 private const val ZOOMED_FRACTION = 0.01f
+private const val HERO_START_SCALE = 0.85f
+private val SideInfoGap = 32.dp
 
 @Composable
 fun ViewerScreen(
@@ -131,162 +110,62 @@ private fun ViewerContent(
     val pager =
         rememberPagerState(startIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0))) { items.size }
     val current = items.getOrNull(pager.currentPage)
-    val currentItems by rememberUpdatedState(items)
-
-    var phase by remember { mutableStateOf(Phase.Opening) }
-    val progress = remember { Animatable(0f) }
-    val drag = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
+    val motion = rememberViewerMotion(items.getOrNull(startIndex), registry)
     var chrome by remember { mutableStateOf(true) }
     var info by remember { mutableStateOf(false) }
     var zoomed by remember { mutableStateOf(false) }
 
-    val startItem = remember { items.getOrNull(startIndex) }
-    var heroItem by remember { mutableStateOf(startItem) }
-    var heroFrom by remember { mutableStateOf(startItem?.let { registry.boundsOf(it.id) }) }
-    var heroTo by remember { mutableStateOf<Rect?>(null) }
-
-    LaunchedEffect(current?.id) { registry.hiddenId = current?.id }
-    LaunchedEffect(info, current?.id) { if (info) current?.let(onDetails) }
-    DisposableEffect(Unit) { onDispose { registry.hiddenId = null } }
-    LaunchedEffect(items.isEmpty()) { if (items.isEmpty()) onClose() }
-    LaunchedEffect(pager) {
-        var lastId = current?.id
-        snapshotFlow { currentItems }
-            .collect { list ->
-                val index = list.indexOfFirst { it.id == lastId }
-                if (index >= 0 && index != pager.currentPage) pager.scrollToPage(index)
-                lastId = list.getOrNull(pager.currentPage)?.id
-            }
-    }
+    ViewerEffects(items, pager, current, info, registry, onDetails, onClose)
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val density = LocalDensity.current
-        val window = rememberPvotWindowLayout()
-        val full = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
-        // Where the photo sits: above the hinge in tabletop posture, beside the info panel on a
-        // wide window.
-        val hingeTop = window.hinge?.takeIf { window.tabletop }?.bounds?.top?.toFloat()
-        val sideInfo = window.width != PvotWindowWidth.Compact && hingeTop == null
-        val sideRoom by
-            animateFloatAsState(
-                if (sideInfo && info) with(density) { (SideInfoWidth + 32.dp).toPx() } else 0f,
-                label = "viewerSideRoom",
+        val layout =
+            viewerLayout(
+                Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat()),
+                info,
             )
-        val area = Rect(0f, 0f, full.width - sideRoom, hingeTop ?: full.height)
-        val container = area.size
-        val placement =
-            ChromePlacement(
-                sideInfo = sideInfo,
-                photoEndInset = with(density) { sideRoom.toDp() },
-                controlsTop = hingeTop?.let { with(density) { it.toDp() } },
-                filmstrip = window.height != PvotWindowHeight.Compact,
-            )
-        val dismissDistance = with(density) { 160.dp.toPx() }
-        val dragFraction = (abs(drag.value.y) / (container.height / 2)).coerceIn(0f, 1f)
+        val container = layout.area.size
+        val dragFraction = motion.dragFraction(container.height)
         val dragScale = 1f - DRAG_SHRINK * dragFraction
 
         fun close() {
-            if (phase == Phase.Closing) return
+            if (motion.phase == Phase.Closing) return
             val item = current ?: return onClose()
             scope.launch {
                 registry.reveal?.invoke(item)
-                heroItem = item
-                heroFrom =
-                    fitRect(item.aspectRatio, container).scaledAroundCenter(dragScale, drag.value)
-                heroTo = registry.boundsOf(item.id)
+                val from =
+                    fitRect(item.aspectRatio, container)
+                        .scaledAroundCenter(dragScale, motion.drag.value)
                 info = false
-                phase = Phase.Closing
-                progress.snapTo(0f)
-                progress.animateTo(1f, CloseSpring)
+                motion.close(item, from, registry.boundsOf(item.id))
                 onClose()
             }
         }
 
         LaunchedEffect(Unit) {
-            heroTo = startItem?.let { fitRect(it.aspectRatio, container) }
-            progress.animateTo(1f, OpenSpring)
-            phase = Phase.Open
+            motion.open(motion.heroItem?.let { fitRect(it.aspectRatio, container) })
         }
-        PredictiveBackHandler(enabled = phase == Phase.Open && !info) { events ->
-            try {
-                events.collect {
-                    drag.snapTo(Offset(0f, it.progress * container.height * BACK_DRAG_SHARE))
-                }
-                close()
-            } catch (e: CancellationException) {
-                drag.animateTo(Offset.Zero, SnapBackSpring)
-                throw e
-            }
-        }
+        PullOnBack(motion, enabled = motion.isOpen && !info, container.height, ::close)
         BackHandler(enabled = info) { info = false }
-        ImmersiveSystemBars(immersive = phase == Phase.Open && !chrome)
+        ImmersiveSystemBars(immersive = motion.isOpen && !chrome)
 
-        val chromeVisible = phase == Phase.Open && chrome && abs(drag.value.y) < 1f
-        val backgroundAlpha =
-            when (phase) {
-                Phase.Opening -> progress.value
-                Phase.Open -> 1f - dragFraction
-                Phase.Closing -> (1f - progress.value) * (1f - dragFraction)
-            }
-        val background by
-            animateColorAsState(
-                if (chrome) MaterialTheme.colorScheme.background
-                else colorResource(R.color.viewer_immersive_background),
-                label = "viewerBackground",
-            )
+        val chromeVisible = motion.isOpen && chrome && abs(motion.drag.value.y) < 1f
         val backdrop = rememberPvotGlassBackdrop()
-
         // One backdrop element: two elements marked with the same backdrop overwrite each other's
         // recording.
         Box(Modifier.fillMaxSize().pvotGlassBackdrop(backdrop)) {
-            Box(
-                Modifier.fillMaxSize()
-                    .graphicsLayer { alpha = backgroundAlpha }
-                    .background(background)
-            )
-            // Composed while hidden, so the full image loads during the opening animation.
-            Box(
-                Modifier.size(
-                        with(density) { area.width.toDp() },
-                        with(density) { area.height.toDp() },
-                    )
-                    .graphicsLayer {
-                        alpha = if (phase == Phase.Open) 1f else 0f
-                        translationX = drag.value.x
-                        translationY = drag.value.y
-                        scaleX = dragScale
-                        scaleY = dragScale
-                    }
-                    .dismissGesture(
-                        enabled = { phase == Phase.Open && !zoomed },
-                        onDrag = { scope.launch { drag.snapTo(it) } },
-                        onRelease = { offset, velocity ->
-                            if (offset.y > dismissDistance || velocity.y > DISMISS_VELOCITY) close()
-                            else scope.launch { drag.animateTo(Offset.Zero, SnapBackSpring) }
-                        },
-                    )
-            ) {
+            ViewerBackground(immersive = !chrome, alpha = motion.backgroundAlpha(dragFraction))
+            DraggablePhoto(motion, layout.area, dragScale, { motion.isOpen && !zoomed }, ::close) {
                 ViewerPager(
                     pager = pager,
                     items = items,
-                    isOpen = phase == Phase.Open,
+                    isOpen = motion.isOpen,
                     chromeVisible = chromeVisible,
                     onTap = { chrome = !chrome },
                     onZoomedChange = { zoomed = it },
                 )
             }
         }
-
-        if (phase != Phase.Open) {
-            heroItem?.let { item ->
-                val to = heroTo ?: fitRect(item.aspectRatio, container)
-                val from = heroFrom ?: to.scaledAroundCenter(0.85f)
-                val alpha =
-                    if (phase == Phase.Closing && heroTo == null) 1f - progress.value else 1f
-                HeroImage(item, lerpRect(from, to, progress.value), alpha)
-            }
-        }
-
+        HeroOverlay(motion, container)
         ViewerChrome(
             item = current,
             items = items,
@@ -299,9 +178,87 @@ private fun ViewerContent(
             actions = actions,
             onBack = ::close,
             onInfo = { info = !info },
-            placement = placement,
+            placement = layout.placement,
         )
     }
+}
+
+@Composable
+private fun ViewerEffects(
+    items: ImmutableList<MediaItem>,
+    pager: PagerState,
+    current: MediaItem?,
+    info: Boolean,
+    registry: TileRegistry,
+    onDetails: (MediaItem) -> Unit,
+    onClose: () -> Unit,
+) {
+    val currentItems by rememberUpdatedState(items)
+    val currentOnClose by rememberUpdatedState(onClose)
+    val currentOnDetails by rememberUpdatedState(onDetails)
+    LaunchedEffect(current?.id) { registry.hiddenId = current?.id }
+    LaunchedEffect(info, current?.id) { if (info) current?.let(currentOnDetails) }
+    DisposableEffect(Unit) { onDispose { registry.hiddenId = null } }
+    LaunchedEffect(items.isEmpty()) { if (items.isEmpty()) currentOnClose() }
+    // Keeps the shown item in place when items before it are added or removed.
+    LaunchedEffect(pager) {
+        var lastId = current?.id
+        snapshotFlow { currentItems }
+            .collect { list ->
+                val index = list.indexOfFirst { it.id == lastId }
+                if (index >= 0 && index != pager.currentPage) pager.scrollToPage(index)
+                lastId = list.getOrNull(pager.currentPage)?.id
+            }
+    }
+}
+
+private class ViewerLayout(val area: Rect, val placement: ChromePlacement)
+
+@Composable
+private fun viewerLayout(full: Size, info: Boolean): ViewerLayout {
+    val density = LocalDensity.current
+    val window = rememberPvotWindowLayout()
+    // Where the photo sits: above the hinge in tabletop posture, beside the info panel on a
+    // wide window.
+    val hingeTop = window.hinge?.takeIf { window.tabletop }?.bounds?.top?.toFloat()
+    val sideInfo = window.width != PvotWindowWidth.Compact && hingeTop == null
+    val sideRoom by
+        animateFloatAsState(
+            if (sideInfo && info) with(density) { (SideInfoWidth + SideInfoGap).toPx() } else 0f,
+            label = "viewerSideRoom",
+        )
+    return ViewerLayout(
+        area = Rect(0f, 0f, full.width - sideRoom, hingeTop ?: full.height),
+        placement =
+            ChromePlacement(
+                sideInfo = sideInfo,
+                photoEndInset = with(density) { sideRoom.toDp() },
+                controlsTop = hingeTop?.let { with(density) { it.toDp() } },
+                filmstrip = window.height != PvotWindowHeight.Compact,
+            ),
+    )
+}
+
+@Composable
+private fun ViewerBackground(immersive: Boolean, alpha: Float, modifier: Modifier = Modifier) {
+    val background by
+        animateColorAsState(
+            if (immersive) colorResource(R.color.viewer_immersive_background)
+            else MaterialTheme.colorScheme.background,
+            label = "viewerBackground",
+        )
+    Box(modifier.fillMaxSize().graphicsLayer { this.alpha = alpha }.background(background))
+}
+
+@Composable
+private fun HeroOverlay(motion: ViewerMotion, container: Size) {
+    if (motion.isOpen) return
+    val item = motion.heroItem ?: return
+    val to = motion.heroTo ?: fitRect(item.aspectRatio, container)
+    val from = motion.heroFrom ?: to.scaledAroundCenter(HERO_START_SCALE)
+    val closingToNowhere = motion.phase == Phase.Closing && motion.heroTo == null
+    val alpha = if (closingToNowhere) 1f - motion.progress.value else 1f
+    HeroImage(item, lerpRect(from, to, motion.progress.value), alpha)
 }
 
 @Composable
